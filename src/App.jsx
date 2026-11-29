@@ -128,7 +128,11 @@ export default function App() {
 
   // Recalculate live road route from Captain's GPS position to current target
   useEffect(() => {
-    if (!activeRide || !activeCaptainPosition || activeRide.status === 'completed') {
+    if (
+      !activeRide ||
+      !activeCaptainPosition ||
+      activeRide.status === 'completed'
+    ) {
       setRouteInfo(null);
       lastRoutedRef.current = {
         rideId: null,
@@ -321,7 +325,7 @@ export default function App() {
       haversineDistanceKm(pickupLocation, destinationLocation) * 1000;
 
     setPendingRequest({
-      id: `DEMO-${Date.now().toString().slice(-5)}`,
+      id: `RPD-${Date.now().toString().slice(-5)}`,
       passengerName: passenger.name,
       passengerRating: passenger.rating,
       pickup: pickupLocation,
@@ -341,6 +345,8 @@ export default function App() {
       acceptedAt: Date.now(),
       startedAt: null,
       completedAt: null,
+      passengerRated: 0,
+      earningsRecorded: false,
     });
     setPendingRequest(null);
   };
@@ -350,6 +356,15 @@ export default function App() {
   };
 
   const handleAdvanceRideStatus = (nextStatus) => {
+    if (nextStatus === 'completed' && activeRide && !activeRide.earningsRecorded) {
+      setCaptain((prev) => ({
+        ...prev,
+        todayEarnings: prev.todayEarnings + activeRide.estimatedFare,
+        todayRides: prev.todayRides + 1,
+        totalRides: prev.totalRides + 1,
+      }));
+    }
+
     setActiveRide((prev) => {
       if (!prev) return null;
       return {
@@ -359,8 +374,23 @@ export default function App() {
           nextStatus === 'ride_started' && !prev.startedAt
             ? Date.now()
             : prev.startedAt,
+        completedAt:
+          nextStatus === 'completed' ? Date.now() : prev.completedAt,
+        earningsRecorded:
+          nextStatus === 'completed' ? true : prev.earningsRecorded,
       };
     });
+  };
+
+  const handleRatePassenger = (stars) => {
+    setActiveRide((prev) =>
+      prev ? { ...prev, passengerRated: stars } : null
+    );
+  };
+
+  const handleCompleteSummaryDone = () => {
+    setActiveRide(null);
+    setRouteInfo(null);
   };
 
   const handleCancelActiveRide = () => {
@@ -385,15 +415,12 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <div className="demo-banner" role="note">
-        EDUCATIONAL UI DEMO &bull; NOT AN OFFICIAL RAPIDO ACCOUNT
-      </div>
-
       <CaptainHeader
         captain={captain}
         isOnline={isOnline}
         onToggleOnline={handleToggleOnline}
         onAvatarClick={() => handleSelectTab('profile')}
+        onEarningsClick={() => handleSelectTab('earnings')}
       />
 
       <main className="app-main">
@@ -429,6 +456,8 @@ export default function App() {
           onClearLocation={handleClearLocation}
           onSimulateRideRequest={handleSimulateRideRequest}
           onAdvanceRideStatus={handleAdvanceRideStatus}
+          onRatePassenger={handleRatePassenger}
+          onCompleteSummaryDone={handleCompleteSummaryDone}
           onCancelActiveRide={handleCancelActiveRide}
           onResetDemo={handleResetDemo}
         />

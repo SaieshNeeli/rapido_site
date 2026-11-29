@@ -22,7 +22,7 @@ export default function RideTracking({
   const toDestination = isDestinationPhase(ride.status);
   const routeTarget = toDestination ? 'destination' : 'pickup';
   const targetLocation = toDestination ? ride.destination : ride.pickup;
-  const targetLabel = toDestination ? 'Destination' : 'Pickup';
+  const targetLabel = toDestination ? 'Drop' : 'Pickup';
 
   const fallbackMeters = toDestination
     ? ride.tripDistanceMeters
@@ -31,23 +31,36 @@ export default function RideTracking({
   const remainingSeconds = routeInfo?.durationSeconds ?? null;
 
   const navStatusLabel = isPreviewMode
-    ? `Preview Tracking • ${formatDistance(remainingMeters)} to ${targetLabel}`
+    ? `Manual Map • ${formatDistance(remainingMeters)} to ${targetLabel}`
     : hasLiveGps
-      ? `Live GPS Tracking • ${formatDistance(remainingMeters)} to ${targetLabel}`
-      : 'Waiting for live GPS fix...';
+      ? `GPS Live • ${formatDistance(remainingMeters)} to ${targetLabel}`
+      : 'Acquiring GPS...';
 
   return (
     <section className="duty-view" aria-label="Live ride tracking">
       <div
         className={`nav-turn-banner ${toDestination ? 'is-destination-leg' : ''}`}
-        aria-label="Navigation target banner"
+        aria-label="Turn-by-turn navigation header"
       >
+        <div className="nav-arrow-box" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          >
+            <path d="M12 19V5" />
+            <path d="M6 11l6-6 6 6" />
+          </svg>
+        </div>
+
         <div className="nav-turn-direction">
           <span className="nav-kicker">
-            {toDestination ? 'NAVIGATE TO DESTINATION' : 'NAVIGATE TO PICKUP'}
+            {toDestination ? 'HEAD TO DROP LOCATION' : 'HEAD TO PICKUP'}
           </span>
           <span className="nav-target-addr">{targetLocation.address}</span>
         </div>
+
         <div className="nav-turn-stats">
           <span className="nav-stat-big">
             {formatDistance(remainingMeters)}

@@ -3,66 +3,66 @@ import { formatDistance, formatDuration } from '../services/routing.js';
 export const RIDE_WORKFLOW_STEPS = [
   { key: 'accepted', shortLabel: 'Accepted' },
   { key: 'heading_to_pickup', shortLabel: 'To Pickup' },
-  { key: 'reached_pickup', shortLabel: 'At Pickup' },
-  { key: 'passenger_picked_up', shortLabel: 'Picked Up' },
+  { key: 'reached_pickup', shortLabel: 'Arrived' },
+  { key: 'passenger_picked_up', shortLabel: 'On Board' },
   { key: 'ride_started', shortLabel: 'Started' },
-  { key: 'heading_to_destination', shortLabel: 'To Drop' },
+  { key: 'heading_to_destination', shortLabel: 'On Trip' },
   { key: 'completed', shortLabel: 'Completed' },
 ];
 
 const STATUS_META = {
   accepted: {
-    badge: '1. RIDE ACCEPTED',
-    title: 'Ride Accepted (Demo)',
-    subtitle: 'Tap below when heading toward the passenger pickup point.',
+    badge: 'RIDE ACCEPTED',
+    title: 'Head to Pickup Point',
+    subtitle: 'Tap below when you start riding toward the customer.',
     prevStatus: null,
     nextStatus: 'heading_to_pickup',
-    nextLabel: 'Head Towards Pickup',
+    nextLabel: 'Head to Pickup',
     tone: 'pickup',
   },
   heading_to_pickup: {
-    badge: '2. HEADING TO PICKUP',
+    badge: 'ON THE WAY TO PICKUP',
     title: 'Navigating to Pickup',
-    subtitle: 'Road route updates live as your GPS coordinates change.',
+    subtitle: 'Follow the green route to reach the pickup spot.',
     prevStatus: 'accepted',
     nextStatus: 'reached_pickup',
-    nextLabel: 'Mark Reached Pickup (Demo)',
+    nextLabel: 'Arrived at Pickup',
     tone: 'pickup',
   },
   reached_pickup: {
-    badge: '3. REACHED PICKUP',
-    title: 'Arrived at Pickup (Demo)',
-    subtitle: 'Manual confirmation — confirm once demo passenger boards.',
+    badge: 'AT PICKUP LOCATION',
+    title: 'Arrived at Pickup',
+    subtitle: 'Confirm once the customer meets you at the pickup point.',
     prevStatus: 'heading_to_pickup',
     nextStatus: 'passenger_picked_up',
-    nextLabel: 'Passenger Picked Up (Demo)',
+    nextLabel: 'Confirm Customer Pickup',
     tone: 'pickup',
   },
   passenger_picked_up: {
-    badge: '4. PASSENGER PICKED UP',
-    title: 'Passenger On Board (Demo)',
-    subtitle: 'Start the ride to switch navigation to passenger destination.',
+    badge: 'CUSTOMER ON BOARD',
+    title: 'Ready to Start Trip',
+    subtitle: 'Verify drop location and tap Start Ride.',
     prevStatus: 'reached_pickup',
     nextStatus: 'ride_started',
-    nextLabel: 'Start Ride to Destination',
+    nextLabel: 'Start Ride',
     tone: 'pickup',
   },
   ride_started: {
-    badge: '5. RIDE STARTED',
-    title: 'Trip Started — Drop Navigation',
-    subtitle: 'Navigation target is now updated to passenger destination.',
+    badge: 'RIDE STARTED',
+    title: 'Trip in Progress',
+    subtitle: 'Navigation switched to customer drop-off location.',
     prevStatus: 'passenger_picked_up',
     nextStatus: 'heading_to_destination',
-    nextLabel: 'Heading Towards Destination',
+    nextLabel: 'Navigate to Drop',
     tone: 'trip',
   },
   heading_to_destination: {
-    badge: '6. HEADING TO DESTINATION',
-    title: 'Navigating to Destination',
-    subtitle: 'Live GPS route to passenger drop-off. Completion summary unlocks in Stage 9.',
+    badge: 'ON TRIP',
+    title: 'Heading to Drop Location',
+    subtitle: 'Follow the route to the destination and complete the ride.',
     prevStatus: 'ride_started',
-    nextStatus: null,
-    nextLabel: null,
+    nextStatus: 'completed',
+    nextLabel: 'Complete Ride',
     tone: 'trip',
   },
 };
@@ -116,7 +116,7 @@ export default function RideDetails({
       </button>
 
       {/* 7-Step Ride Progress Indicator */}
-      <div className="ride-stepper" aria-label="Ride progress stages">
+      <div className="ride-stepper" aria-label="Ride progress">
         {RIDE_WORKFLOW_STEPS.map((step, idx) => {
           const stateClass =
             idx < activeStepIdx
@@ -150,7 +150,24 @@ export default function RideDetails({
         </div>
       </div>
 
-      <p className="tracking-status-sub">{meta.subtitle}</p>
+      <div className="active-rider-bar">
+        <div className="rider-mini-avatar" aria-hidden="true">
+          {ride.passengerName
+            .split(' ')
+            .map((w) => w[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase()}
+        </div>
+        <div className="rider-mini-info">
+          <span className="rider-mini-name">{ride.passengerName}</span>
+          <span className="rider-mini-sub">
+            &#9733; {ride.passengerRating.toFixed(1)} &bull; Cash / UPI &#8377;
+            {ride.estimatedFare}
+          </span>
+        </div>
+        <span className="ride-id-chip">{ride.id}</span>
+      </div>
 
       <div className="tracking-stops-box">
         <div
@@ -159,7 +176,7 @@ export default function RideDetails({
           <span className="point-dot dot-pickup" aria-hidden="true" />
           <div className="tracking-stop-copy">
             <span className="point-label">
-              {!toDestination ? 'PICKUP (ACTIVE TARGET)' : 'PICKUP (COMPLETED)'}
+              {!toDestination ? 'PICKUP' : 'PICKED UP'}
             </span>
             <span className="tracking-address">{ride.pickup.address}</span>
           </div>
@@ -169,9 +186,7 @@ export default function RideDetails({
         >
           <span className="point-dot dot-dest" aria-hidden="true" />
           <div className="tracking-stop-copy">
-            <span className="point-label">
-              {toDestination ? 'DESTINATION (ACTIVE TARGET)' : 'DESTINATION'}
-            </span>
+            <span className="point-label">DROP LOCATION</span>
             <span className="tracking-address">{ride.destination.address}</span>
           </div>
         </div>
@@ -179,13 +194,13 @@ export default function RideDetails({
 
       {!captainPosition && !isPreviewMode && (
         <div className="tracking-gps-warning">
-          <span>Waiting for live GPS signal.</span>
+          <span>Searching for GPS signal...</span>
           <button
             type="button"
             className="text-action-btn"
             onClick={onEnablePreviewMode}
           >
-            Use Preview Mode
+            Manual Mode
           </button>
         </div>
       )}
@@ -195,28 +210,18 @@ export default function RideDetails({
           <div className="tracking-meta-row">
             <span>Captain</span>
             <strong>
-              {captain.name} ({captain.id})
+              {captain.name} &bull; {captain.id}
             </strong>
           </div>
           <div className="tracking-meta-row">
-            <span>Passenger (Demo)</span>
-            <strong>
-              {ride.passengerName} &bull; &#8377;{ride.estimatedFare}
-            </strong>
-          </div>
-          <div className="tracking-meta-row">
-            <span>{isPreviewMode ? 'Preview Position' : 'Live GPS'}</span>
+            <span>{isPreviewMode ? 'Manual Position' : 'Live GPS'}</span>
             <strong className="mono-value">
               {captainPosition
                 ? `${captainPosition.lat.toFixed(5)}, ${captainPosition.lng.toFixed(5)}`
                 : 'Awaiting GPS'}
             </strong>
           </div>
-          {routeInfo?.isFallback && (
-            <div className="route-fallback-note">
-              Using straight-line distance estimate (OSRM road service unreachable).
-            </div>
-          )}
+          <p className="tracking-status-sub">{meta.subtitle}</p>
         </div>
       )}
 
@@ -226,9 +231,9 @@ export default function RideDetails({
             type="button"
             className="btn-step-back"
             onClick={() => onAdvanceStatus(meta.prevStatus)}
-            aria-label="Go back one demo state"
+            aria-label="Go back one step"
           >
-            &larr; Back
+            &larr;
           </button>
         )}
 
@@ -236,7 +241,11 @@ export default function RideDetails({
           <button
             type="button"
             className={`btn-advance-ride ${
-              toDestination ? 'is-trip-btn' : ''
+              ride.status === 'heading_to_destination'
+                ? 'is-complete-btn'
+                : toDestination
+                  ? 'is-trip-btn'
+                  : ''
             }`}
             onClick={() => onAdvanceStatus(meta.nextStatus)}
           >
@@ -249,7 +258,7 @@ export default function RideDetails({
           className="btn-cancel-ride"
           onClick={onCancelRide}
         >
-          {meta.nextStatus ? 'Cancel' : 'End Demo Ride'}
+          Cancel
         </button>
       </div>
     </div>

@@ -3,6 +3,7 @@ import MapView from './MapView.jsx';
 import LiveLocation from './LiveLocation.jsx';
 import LocationSearch from './LocationSearch.jsx';
 import RideTracking from './RideTracking.jsx';
+import RideSummary from './RideSummary.jsx';
 
 export default function CaptainDashboard({
   captain,
@@ -36,6 +37,8 @@ export default function CaptainDashboard({
   onClearLocation,
   onSimulateRideRequest,
   onAdvanceRideStatus,
+  onRatePassenger,
+  onCompleteSummaryDone,
   onCancelActiveRide,
   onResetDemo,
 }) {
@@ -47,17 +50,17 @@ export default function CaptainDashboard({
 
   const mapStatusLabel = (() => {
     if (isPreviewMode && previewPosition) {
-      return `Preview Mode: ${previewPosition.lat.toFixed(4)}, ${previewPosition.lng.toFixed(4)}`;
+      return `Manual Pin: ${previewPosition.lat.toFixed(4)}, ${previewPosition.lng.toFixed(4)}`;
     }
     if (gpsStatus === 'active' && livePosition) {
       const acc =
         livePosition.accuracy != null ? ` (±${livePosition.accuracy}m)` : '';
-      return `Live GPS: ${livePosition.lat.toFixed(5)}, ${livePosition.lng.toFixed(5)}${acc}`;
+      return `GPS Live: ${livePosition.lat.toFixed(5)}, ${livePosition.lng.toFixed(5)}${acc}`;
     }
     if (gpsStatus === 'error') {
       return gpsError?.title || 'GPS Unavailable';
     }
-    return 'Acquiring live device GPS...';
+    return 'Locating your GPS...';
   })();
 
   if (activeTab === 'earnings') {
@@ -68,20 +71,20 @@ export default function CaptainDashboard({
     );
 
     return (
-      <section className="tab-panel" aria-label="Today's demo earnings">
+      <section className="tab-panel" aria-label="Today's earnings">
         <div className="panel-card earnings-hero">
-          <div className="card-kicker">TODAY&apos;S EARNINGS (DEMO)</div>
+          <div className="card-kicker">TODAY&apos;S EARNINGS</div>
           <div className="earnings-amount">
             &#8377;{captain.todayEarnings.toLocaleString('en-IN')}
           </div>
           <div className="earnings-sub">
-            {captain.todayRides} demo rides completed today &bull;{' '}
-            {captain.totalRides} total rides
+            {captain.todayRides} rides completed today &bull;{' '}
+            {captain.totalRides} lifetime rides
           </div>
 
-          <div className="goal-meter" aria-label="Daily demo earnings target">
+          <div className="goal-meter" aria-label="Daily earnings incentive">
             <div className="goal-meter-header">
-              <span>Daily Demo Goal</span>
+              <span>Daily Incentive Goal</span>
               <span>
                 &#8377;{captain.todayEarnings} / &#8377;{goalTarget}
               </span>
@@ -96,13 +99,13 @@ export default function CaptainDashboard({
         </div>
 
         <div className="panel-card">
-          <h2 className="card-heading">Performance Snapshot (Demo)</h2>
+          <h2 className="card-heading">Captain Performance</h2>
           <div className="stats-grid">
             <div className="stat-box">
               <span className="stat-value">
                 {captain.rating.toFixed(2)} &#9733;
               </span>
-              <span className="stat-label">Captain Rating</span>
+              <span className="stat-label">Rating</span>
             </div>
             <div className="stat-box">
               <span className="stat-value">{captain.totalRides}</span>
@@ -110,24 +113,19 @@ export default function CaptainDashboard({
             </div>
             <div className="stat-box">
               <span className="stat-value">
-                {isOnline ? 'Active' : 'Paused'}
+                {isOnline ? 'Online' : 'Offline'}
               </span>
-              <span className="stat-label">Duty Status</span>
+              <span className="stat-label">Status</span>
             </div>
           </div>
         </div>
-
-        <p className="demo-footnote">
-          All earnings, ride counts, and ratings are fictional demonstration
-          values stored locally in your browser.
-        </p>
       </section>
     );
   }
 
   if (activeTab === 'profile') {
     return (
-      <section className="tab-panel" aria-label="Captain profile details">
+      <section className="tab-panel" aria-label="Captain profile">
         <div className="panel-card profile-hero-card">
           <div className="profile-avatar-lg" aria-hidden="true">
             {captain.initials}
@@ -135,18 +133,18 @@ export default function CaptainDashboard({
           <div className="profile-hero-info">
             <div className="profile-name-line">
               <h2>{captain.name}</h2>
-              <span className="verified-pill">Demo Profile</span>
+              <span className="verified-pill">Verified Captain</span>
             </div>
             <p className="profile-id-line">Captain ID: {captain.id}</p>
             <p className="profile-rating-line">
               &#9733; {captain.rating.toFixed(2)} &bull; {captain.totalRides}{' '}
-              Total Rides
+              Rides
             </p>
           </div>
         </div>
 
         <div className="panel-card">
-          <h3 className="card-heading">Vehicle &amp; Account Details (Demo)</h3>
+          <h3 className="card-heading">Vehicle &amp; Account</h3>
           <dl className="detail-list">
             <div className="detail-row">
               <dt>Vehicle Model</dt>
@@ -157,33 +155,34 @@ export default function CaptainDashboard({
               <dd className="mono-value">{captain.vehicleNumber}</dd>
             </div>
             <div className="detail-row">
-              <dt>Operating Zone</dt>
+              <dt>Operating City</dt>
               <dd>{captain.city}</dd>
             </div>
             <div className="detail-row">
-              <dt>Current Status</dt>
+              <dt>Duty Status</dt>
               <dd>
                 <span
                   className={`inline-status ${
                     isOnline ? 'status-online' : 'status-offline'
                   }`}
                 >
-                  {isOnline ? 'Online & Ready' : 'Offline'}
+                  {isOnline ? 'On Duty' : 'Offline'}
                 </span>
               </dd>
             </div>
             <div className="detail-row">
               <dt>Today&apos;s Earnings</dt>
-              <dd>&#8377;{captain.todayEarnings} (Demo)</dd>
+              <dd>&#8377;{captain.todayEarnings}</dd>
             </div>
           </dl>
         </div>
 
         <div className="panel-card disclaimer-card">
-          <h3 className="card-heading">UI Demonstration Notice</h3>
+          <h3 className="card-heading">About This Application</h3>
           <p className="disclaimer-copy">
-            SwiftBike Captain is a personal educational UI demonstration. This is
-            not an official Rapido account, and no live rides or payments occur.
+            SwiftBike Captain is a personal educational UI demonstration project
+            with fictional account details. It is not an official Rapido account
+            and does not process real rides or payments.
           </p>
 
           {!confirmingReset ? (
@@ -192,11 +191,11 @@ export default function CaptainDashboard({
               className="btn-secondary-full"
               onClick={() => setConfirmingReset(true)}
             >
-              Reset Local Demo State
+              Reset Local App Data
             </button>
           ) : (
             <div className="reset-confirm-box">
-              <p>Reset saved status and preferences to defaults?</p>
+              <p>Reset earnings, status, and saved stops to defaults?</p>
               <div className="reset-confirm-actions">
                 <button
                   type="button"
@@ -220,6 +219,17 @@ export default function CaptainDashboard({
           )}
         </div>
       </section>
+    );
+  }
+
+  if (activeRide?.status === 'completed') {
+    return (
+      <RideSummary
+        ride={activeRide}
+        captain={captain}
+        onRatePassenger={onRatePassenger}
+        onDone={onCompleteSummaryDone}
+      />
     );
   }
 
@@ -277,12 +287,12 @@ export default function CaptainDashboard({
         <div className="sheet-status-row">
           <div>
             <div className="sheet-duty-title">
-              {isOnline ? 'You are Online' : 'You are Offline'}
+              {isOnline ? 'Looking for Rides' : 'You are Offline'}
             </div>
             <div className="sheet-duty-subtitle">
               {isOnline
-                ? 'Set pickup & destination to simulate a ride request'
-                : 'Go online to receive simulated ride requests'}
+                ? 'High demand nearby • Ready for orders'
+                : 'Go on duty to start receiving ride orders'}
             </div>
           </div>
           <button
@@ -314,26 +324,26 @@ export default function CaptainDashboard({
           onClick={onSimulateRideRequest}
         >
           {!isOnline
-            ? 'Go Online to Simulate Ride'
+            ? 'Go On Duty to Receive Orders'
             : !pickupLocation || !destinationLocation
-              ? 'Select Pickup & Destination First'
+              ? 'Select Pickup & Drop Location'
               : isSimulatingRequest
-                ? 'Calculating Route & Fare...'
-                : 'Simulate Incoming Ride'}
+                ? 'Finding Ride...'
+                : 'Receive Ride Request'}
         </button>
 
         {sheetExpanded && (
           <>
             <div className="metrics-strip">
               <div className="metric-item">
-                <span className="metric-label">Today (Demo)</span>
+                <span className="metric-label">Today</span>
                 <span className="metric-value">
                   &#8377;{captain.todayEarnings}
                 </span>
               </div>
               <div className="metric-divider" aria-hidden="true" />
               <div className="metric-item">
-                <span className="metric-label">Total Rides</span>
+                <span className="metric-label">Rides</span>
                 <span className="metric-value">{captain.totalRides}</span>
               </div>
               <div className="metric-divider" aria-hidden="true" />
@@ -368,17 +378,17 @@ export default function CaptainDashboard({
           <div className="compact-gps-strip">
             <span className="compact-gps-text">
               {isPreviewMode
-                ? 'Preview Mode'
+                ? 'Manual Pin'
                 : gpsStatus === 'active'
                   ? `GPS ±${livePosition?.accuracy ?? '--'}m`
-                  : gpsError?.title || 'Searching GPS...'}
+                  : gpsError?.title || 'Locating GPS...'}
             </span>
             <button
               type="button"
               className="text-action-btn"
               onClick={onToggleSheet}
             >
-              GPS &amp; Metrics &uarr;
+              Stats &amp; GPS &uarr;
             </button>
           </div>
         )}

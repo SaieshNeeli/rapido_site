@@ -11,13 +11,13 @@ export const DEFAULT_CAPTAIN_PROFILE = {
   id: 'SBC-48219',
   name: 'Arjun Verma',
   initials: 'AV',
-  vehicleModel: 'Honda Activa 6G (Demo)',
-  vehicleNumber: 'KA-01-DEMO-4821',
+  vehicleModel: 'Honda Activa 6G',
+  vehicleNumber: 'KA-01-EM-4821',
   rating: 4.86,
   todayEarnings: 640,
   todayRides: 12,
   totalRides: 418,
-  city: 'Bengaluru (Demo)',
+  city: 'Bengaluru',
 };
 
 export const DEFAULT_DASHBOARD_PREFS = {
@@ -237,6 +237,9 @@ export function loadActiveRide() {
     startedAt: typeof stored.startedAt === 'number' ? stored.startedAt : null,
     completedAt:
       typeof stored.completedAt === 'number' ? stored.completedAt : null,
+    passengerRated:
+      typeof stored.passengerRated === 'number' ? stored.passengerRated : 0,
+    earningsRecorded: Boolean(stored.earningsRecorded),
   };
 }
 

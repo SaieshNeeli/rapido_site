@@ -141,28 +141,44 @@ button {
 }
 
 .captain-name {
-  font-size: 0.95rem;
-  font-weight: 700;
+  font-size: 0.9375rem;
+  font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.demo-tag {
-  font-size: 0.625rem;
+.header-rating-badge {
+  font-size: 0.6875rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  background: #fff3c4;
-  color: #8a6400;
-  padding: 2px 5px;
-  border-radius: 4px;
+  background: #fff8db;
+  color: #855e00;
+  padding: 2px 6px;
+  border-radius: 999px;
   flex-shrink: 0;
 }
 
 .captain-id {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: var(--ink-secondary);
-  font-weight: 500;
+  font-weight: 600;
+}
+
+.header-right-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.header-earnings-pill {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #14171c;
+  color: var(--brand-amber);
+  font-size: 0.8125rem;
+  font-weight: 800;
 }
 
 .duty-toggle {
@@ -1078,34 +1094,74 @@ button {
   width: 100%;
   background: var(--surface-card);
   border-radius: 22px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  overflow: hidden;
   box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
 }
 
-.request-banner-row {
+.request-yellow-header {
+  background: var(--brand-amber);
+  padding: 12px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.request-service-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--ink-primary);
+  color: var(--brand-amber);
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 5px 11px;
+  border-radius: 999px;
+}
+
+.bike-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-amber);
+}
+
+.request-fare-wrap {
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
 
-.request-badge {
-  font-size: 0.65rem;
+.request-pay-tag {
+  font-size: 0.6875rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  background: #fff3c4;
-  color: #8a6400;
-  padding: 4px 10px;
+  color: var(--ink-primary);
+  background: rgba(255, 255, 255, 0.65);
+  padding: 3px 8px;
   border-radius: 999px;
 }
 
 .request-fare-pill {
-  font-size: 1.25rem;
-  font-weight: 800;
+  font-size: 1.375rem;
+  font-weight: 900;
   color: var(--ink-primary);
+}
+
+.request-card-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.request-dist-badge {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: #f1f5f9;
+  color: var(--ink-primary);
+  padding: 5px 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
 }
 
 .passenger-row {
@@ -1536,6 +1592,228 @@ button {
 .btn-advance-ride.is-trip-btn {
   background: #2563eb;
   color: #ffffff;
+}
+
+.btn-advance-ride.is-complete-btn {
+  background: var(--status-green);
+  color: #ffffff;
+}
+
+/* Authentic Navigation Arrow & Active Rider Strip */
+.nav-arrow-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--brand-amber);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.nav-arrow-box svg {
+  width: 22px;
+  height: 22px;
+}
+
+.nav-turn-direction {
+  flex: 1;
+}
+
+.active-rider-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f8fafc;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+
+.rider-mini-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ink-primary);
+  color: var(--brand-amber);
+  font-size: 0.75rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.rider-mini-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rider-mini-name {
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.rider-mini-sub {
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+  font-weight: 600;
+}
+
+.ride-id-chip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  background: #e2e8f0;
+  padding: 3px 7px;
+  border-radius: 6px;
+}
+
+/* Stage 9: Ride Completion & Trip Summary */
+.summary-panel {
+  gap: 12px;
+}
+
+.summary-hero-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  padding: 20px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 18px rgba(18, 20, 23, 0.06);
+}
+
+.summary-check-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--status-green-bg);
+  color: var(--status-green);
+  display: grid;
+  place-items: center;
+}
+
+.summary-check-circle svg {
+  width: 28px;
+  height: 28px;
+}
+
+.summary-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.summary-sub {
+  font-size: 0.875rem;
+  color: var(--ink-secondary);
+}
+
+.summary-fare-box {
+  width: 100%;
+  margin-top: 6px;
+  background: #14171c;
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summary-fare-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--brand-amber);
+}
+
+.summary-fare-amount {
+  font-size: 2.25rem;
+  font-weight: 900;
+}
+
+.summary-metrics-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface-bg);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-top: 4px;
+}
+
+.summary-metric {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.summary-metric-val {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.summary-metric-lbl {
+  font-size: 0.6875rem;
+  color: var(--ink-secondary);
+  font-weight: 600;
+}
+
+.rating-card {
+  text-align: center;
+}
+
+.star-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.star-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--surface-bg);
+  color: #cbd5e1;
+  font-size: 1.5rem;
+  display: grid;
+  place-items: center;
+  transition: transform 0.1s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.star-btn.is-selected {
+  background: #fff8db;
+  color: #eab308;
+}
+
+.star-btn:active {
+  transform: scale(0.93);
+}
+
+.rating-caption {
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+}
+
+.btn-summary-done {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 16px;
+  background: var(--brand-amber);
+  color: var(--ink-primary);
+  font-size: 1rem;
+  font-weight: 800;
+  box-shadow: 0 4px 16px rgba(249, 201, 53, 0.35);
 }
 
 /* Earnings & Profile Panels */

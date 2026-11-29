@@ -35,13 +35,13 @@ export default function LiveLocation({
 
   const badgeConfig = (() => {
     if (isPreviewMode) {
-      return { text: 'PREVIEW MODE (MANUAL)', tone: 'warn' };
+      return { text: 'MANUAL POSITION', tone: 'warn' };
     }
     switch (gpsStatus) {
       case 'active':
-        return { text: 'LIVE GPS', tone: 'ok' };
+        return { text: 'GPS CONNECTED', tone: 'ok' };
       case 'searching':
-        return { text: 'ACQUIRING GPS...', tone: 'pending' };
+        return { text: 'LOCATING...', tone: 'pending' };
       case 'error':
         return {
           text: gpsError?.title?.toUpperCase() || 'GPS ERROR',
@@ -85,11 +85,11 @@ export default function LiveLocation({
           </div>
           <div className="coord-cell">
             <span className="coord-label">
-              {isPreviewMode ? 'Source' : 'Accuracy'}
+              {isPreviewMode ? 'Mode' : 'Accuracy'}
             </span>
             <span className="coord-value">
               {isPreviewMode
-                ? 'Manual Preview'
+                ? 'Manual Pin'
                 : activePosition.accuracy != null
                   ? `±${activePosition.accuracy} m`
                   : '--'}
@@ -105,7 +105,7 @@ export default function LiveLocation({
       ) : (
         <p className="gps-waiting-text">
           {gpsStatus === 'searching'
-            ? 'Waiting for high-accuracy coordinates from your device...'
+            ? 'Acquiring high-accuracy device coordinates...'
             : 'No GPS coordinates received yet.'}
         </p>
       )}
@@ -119,14 +119,14 @@ export default function LiveLocation({
               className="btn-inline-primary"
               onClick={onRetryGps}
             >
-              Retry Live GPS
+              Retry GPS
             </button>
             <button
               type="button"
               className="btn-inline-secondary"
               onClick={onEnablePreviewMode}
             >
-              Use Preview Mode
+              Manual Pin
             </button>
           </div>
         </div>
@@ -139,7 +139,7 @@ export default function LiveLocation({
             className="text-action-btn"
             onClick={onRetryGps}
           >
-            Refresh GPS Watch
+            Refresh GPS
           </button>
           {gpsStatus === 'searching' && (
             <button
@@ -147,7 +147,7 @@ export default function LiveLocation({
               className="text-action-btn"
               onClick={onEnablePreviewMode}
             >
-              Switch to Manual Preview
+              Use Manual Pin
             </button>
           )}
         </div>
@@ -156,8 +156,8 @@ export default function LiveLocation({
       {isPreviewMode && (
         <div className="preview-controls-box">
           <p className="preview-notice">
-            Preview Mode active (not real device GPS). Tap a preset or tap the
-            map to place your Captain position.
+            Manual location mode active (not live GPS). Pick a preset or tap the
+            map.
           </p>
           <div className="preview-chip-row">
             {PRESET_PREVIEW_LOCATIONS.map((loc) => (
@@ -179,9 +179,7 @@ export default function LiveLocation({
               }`}
               onClick={onTogglePickPreviewOnMap}
             >
-              {isPickingPreviewOnMap
-                ? 'Tap Map Now...'
-                : 'Tap Map to Set Position'}
+              {isPickingPreviewOnMap ? 'Tap Map Now...' : 'Tap Map'}
             </button>
             <button
               type="button"
