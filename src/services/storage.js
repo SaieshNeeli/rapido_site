@@ -1,0 +1,154 @@
+const STORAGE_KEYS = {
+  CAPTAIN_PROFILE: 'swiftbike_captain_profile_v1',
+  ONLINE_STATUS: 'swiftbike_captain_online_v1',
+  DASHBOARD_PREFS: 'swiftbike_dashboard_prefs_v1',
+};
+
+export const DEFAULT_CAPTAIN_PROFILE = {
+  id: 'SBC-48219',
+  name: 'Arjun Verma',
+  initials: 'AV',
+  vehicleModel: 'Honda Activa 6G (Demo)',
+  vehicleNumber: 'KA-01-DEMO-4821',
+  rating: 4.86,
+  todayEarnings: 640,
+  todayRides: 12,
+  totalRides: 418,
+  city: 'Bengaluru (Demo)',
+};
+
+export const DEFAULT_DASHBOARD_PREFS = {
+  activeTab: 'duty',
+  sheetExpanded: false,
+  autoFollowGps: true,
+};
+
+function safeReadJson(key, fallback) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return fallback;
+    }
+    return parsed;
+  } catch {
+    return fallback;
+  }
+}
+
+function safeWriteJson(key, value) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota or private browsing errors cleanly
+  }
+}
+
+export function loadCaptainProfile() {
+  const stored = safeReadJson(STORAGE_KEYS.CAPTAIN_PROFILE, null);
+  if (!stored) {
+    safeWriteJson(STORAGE_KEYS.CAPTAIN_PROFILE, DEFAULT_CAPTAIN_PROFILE);
+    return DEFAULT_CAPTAIN_PROFILE;
+  }
+
+  return {
+    id: typeof stored.id === 'string' ? stored.id : DEFAULT_CAPTAIN_PROFILE.id,
+    name:
+      typeof stored.name === 'string'
+        ? stored.name
+        : DEFAULT_CAPTAIN_PROFILE.name,
+    initials:
+      typeof stored.initials === 'string'
+        ? stored.initials
+        : DEFAULT_CAPTAIN_PROFILE.initials,
+    vehicleModel:
+      typeof stored.vehicleModel === 'string'
+        ? stored.vehicleModel
+        : DEFAULT_CAPTAIN_PROFILE.vehicleModel,
+    vehicleNumber:
+      typeof stored.vehicleNumber === 'string'
+        ? stored.vehicleNumber
+        : DEFAULT_CAPTAIN_PROFILE.vehicleNumber,
+    rating:
+      typeof stored.rating === 'number'
+        ? stored.rating
+        : DEFAULT_CAPTAIN_PROFILE.rating,
+    todayEarnings:
+      typeof stored.todayEarnings === 'number'
+        ? stored.todayEarnings
+        : DEFAULT_CAPTAIN_PROFILE.todayEarnings,
+    todayRides:
+      typeof stored.todayRides === 'number'
+        ? stored.todayRides
+        : DEFAULT_CAPTAIN_PROFILE.todayRides,
+    totalRides:
+      typeof stored.totalRides === 'number'
+        ? stored.totalRides
+        : DEFAULT_CAPTAIN_PROFILE.totalRides,
+    city:
+      typeof stored.city === 'string'
+        ? stored.city
+        : DEFAULT_CAPTAIN_PROFILE.city,
+  };
+}
+
+export function saveCaptainProfile(profile) {
+  safeWriteJson(STORAGE_KEYS.CAPTAIN_PROFILE, profile);
+}
+
+export function loadOnlineStatus() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.ONLINE_STATUS);
+    if (raw === 'true') return true;
+    if (raw === 'false') return false;
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+export function saveOnlineStatus(isOnline) {
+  try {
+    window.localStorage.setItem(
+      STORAGE_KEYS.ONLINE_STATUS,
+      Boolean(isOnline) ? 'true' : 'false'
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadDashboardPrefs() {
+  const stored = safeReadJson(STORAGE_KEYS.DASHBOARD_PREFS, null);
+  if (!stored) return DEFAULT_DASHBOARD_PREFS;
+
+  const validTabs = ['duty', 'earnings', 'profile'];
+  return {
+    activeTab: validTabs.includes(stored.activeTab)
+      ? stored.activeTab
+      : DEFAULT_DASHBOARD_PREFS.activeTab,
+    sheetExpanded:
+      typeof stored.sheetExpanded === 'boolean'
+        ? stored.sheetExpanded
+        : DEFAULT_DASHBOARD_PREFS.sheetExpanded,
+    autoFollowGps:
+      typeof stored.autoFollowGps === 'boolean'
+        ? stored.autoFollowGps
+        : DEFAULT_DASHBOARD_PREFS.autoFollowGps,
+  };
+}
+
+export function saveDashboardPrefs(prefs) {
+  safeWriteJson(STORAGE_KEYS.DASHBOARD_PREFS, prefs);
+}
+
+export function resetAllDemoStorage() {
+  try {
+    Object.values(STORAGE_KEYS).forEach((key) => {
+      window.localStorage.removeItem(key);
+    });
+  } catch {
+    // Ignore storage errors
+  }
+}
