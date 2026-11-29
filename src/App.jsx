@@ -128,7 +128,7 @@ export default function App() {
 
   // Recalculate live road route from Captain's GPS position to current target
   useEffect(() => {
-    if (!activeRide || !activeCaptainPosition) {
+    if (!activeRide || !activeCaptainPosition || activeRide.status === 'completed') {
       setRouteInfo(null);
       lastRoutedRef.current = {
         rideId: null,
@@ -140,7 +140,10 @@ export default function App() {
       return undefined;
     }
 
-    const target = activeRide.pickup;
+    const toDestination =
+      activeRide.status === 'ride_started' ||
+      activeRide.status === 'heading_to_destination';
+    const target = toDestination ? activeRide.destination : activeRide.pickup;
     const prev = lastRoutedRef.current;
     const isNewRideOrStage =
       prev.rideId !== activeRide.id || prev.status !== activeRide.status;
@@ -352,6 +355,10 @@ export default function App() {
       return {
         ...prev,
         status: nextStatus,
+        startedAt:
+          nextStatus === 'ride_started' && !prev.startedAt
+            ? Date.now()
+            : prev.startedAt,
       };
     });
   };

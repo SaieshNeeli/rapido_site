@@ -1444,6 +1444,100 @@ button {
   padding: 8px 10px;
 }
 
+/* Stage 8: 7-Step Ride Progress Indicator & Destination Navigation Leg */
+.nav-turn-banner.is-destination-leg {
+  background: #172554;
+}
+
+.nav-turn-banner.is-destination-leg .nav-stat-big {
+  color: #93c5fd;
+}
+
+.ride-stepper {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  padding: 2px 0 4px;
+}
+
+.stepper-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.stepper-dot {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+
+.stepper-node.is-done .stepper-dot {
+  background: var(--status-green);
+}
+
+.stepper-node.is-current .stepper-dot {
+  background: var(--brand-amber-dark);
+}
+
+.stepper-label {
+  font-size: 0.54rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.stepper-node.is-current .stepper-label {
+  color: var(--ink-primary);
+}
+
+.stepper-node.is-done .stepper-label {
+  color: var(--status-green);
+}
+
+.tracking-status-badge.tone-trip {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.tracking-stop-line.is-done-stop {
+  opacity: 0.6;
+}
+
+.tracking-gps-warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  color: #92400e;
+}
+
+.btn-step-back {
+  min-height: 46px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: var(--ink-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.btn-advance-ride.is-trip-btn {
+  background: #2563eb;
+  color: #ffffff;
+}
+
 /* Earnings & Profile Panels */
 .tab-panel {
   flex: 1;

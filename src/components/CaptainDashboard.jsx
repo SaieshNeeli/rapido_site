@@ -239,6 +239,7 @@ export default function CaptainDashboard({
         onToggleSheet={onToggleSheet}
         onAutoFollowChange={onAutoFollowChange}
         onAdvanceStatus={onAdvanceRideStatus}
+        onEnablePreviewMode={onEnablePreviewMode}
         onCancelRide={onCancelActiveRide}
       />
     );
