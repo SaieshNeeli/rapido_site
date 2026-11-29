@@ -4,6 +4,7 @@ const STORAGE_KEYS = {
   DASHBOARD_PREFS: 'swiftbike_dashboard_prefs_v1',
   PICKUP_LOCATION: 'swiftbike_pickup_location_v1',
   DESTINATION_LOCATION: 'swiftbike_destination_location_v1',
+  ACTIVE_RIDE: 'swiftbike_active_ride_v1',
 };
 
 export const DEFAULT_CAPTAIN_PROFILE = {
@@ -185,6 +186,67 @@ export function saveSelectedLocation(kind, location) {
       return;
     }
     safeWriteJson(key, location);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+const VALID_RIDE_STATES = [
+  'idle',
+  'requesting',
+  'accepted',
+  'heading_to_pickup',
+  'reached_pickup',
+  'passenger_picked_up',
+  'ride_started',
+  'heading_to_destination',
+  'completed',
+];
+
+export function loadActiveRide() {
+  const stored = safeReadJson(STORAGE_KEYS.ACTIVE_RIDE, null);
+  if (!stored || !VALID_RIDE_STATES.includes(stored.status)) {
+    return null;
+  }
+
+  const pickup = validateSavedLocation(stored.pickup);
+  const destination = validateSavedLocation(stored.destination);
+  if (!pickup || !destination) return null;
+
+  return {
+    id: typeof stored.id === 'string' ? stored.id : 'DEMO-RIDE-101',
+    status: stored.status,
+    passengerName:
+      typeof stored.passengerName === 'string'
+        ? stored.passengerName
+        : 'Rohan Sharma',
+    passengerRating:
+      typeof stored.passengerRating === 'number' ? stored.passengerRating : 4.8,
+    toPickupMeters:
+      typeof stored.toPickupMeters === 'number' ? stored.toPickupMeters : 0,
+    tripDistanceMeters:
+      typeof stored.tripDistanceMeters === 'number'
+        ? stored.tripDistanceMeters
+        : 0,
+    estimatedFare:
+      typeof stored.estimatedFare === 'number' ? stored.estimatedFare : 35,
+    pickup,
+    destination,
+    acceptedAt:
+      typeof stored.acceptedAt === 'number' ? stored.acceptedAt : null,
+    startedAt: typeof stored.startedAt === 'number' ? stored.startedAt : null,
+    completedAt:
+      typeof stored.completedAt === 'number' ? stored.completedAt : null,
+  };
+}
+
+export function saveActiveRide(ride) {
+  try {
+    if (!ride) {
+      window.localStorage.removeItem(STORAGE_KEYS.ACTIVE_RIDE);
+      return;
+    }
+    safeWriteJson(STORAGE_KEYS.ACTIVE_RIDE, ride);
   } catch {
     // Ignore storage errors
   }

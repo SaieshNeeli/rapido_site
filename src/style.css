@@ -996,6 +996,236 @@ button {
   line-height: 1.35;
 }
 
+/* Simulate Ride Request Button & Accepted Banner */
+.simulate-ride-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  background: var(--brand-amber);
+  color: var(--ink-primary);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+  box-shadow: 0 4px 14px rgba(249, 201, 53, 0.35);
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+
+.simulate-ride-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.simulate-ride-btn:disabled {
+  background: #e2e8f0;
+  color: var(--ink-secondary);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.accepted-ride-banner {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.accepted-banner-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.accepted-pill {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: var(--status-green);
+  color: #ffffff;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.accepted-fare {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.accepted-passenger {
+  font-size: 0.875rem;
+  color: var(--ink-primary);
+}
+
+.accepted-stage-note {
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+}
+
+/* Incoming Ride Request Modal */
+.ride-request-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 16, 19, 0.72);
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  padding: 14px;
+}
+
+.ride-request-card {
+  width: 100%;
+  background: var(--surface-card);
+  border-radius: 22px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.request-banner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.request-badge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  background: #fff3c4;
+  color: #8a6400;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.request-fare-pill {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.passenger-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.passenger-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ink-primary);
+  color: var(--brand-amber);
+  font-weight: 800;
+  font-size: 0.9375rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.passenger-name {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.passenger-demo-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.passenger-rating {
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+}
+
+.request-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.request-metric-box {
+  background: var(--surface-bg);
+  border-radius: 12px;
+  padding: 9px 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.req-metric-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.req-metric-value {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.request-stops {
+  background: #f8fafc;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.request-stop-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.request-stop-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stop-address {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.35;
+}
+
+.request-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 10px;
+}
+
+.btn-reject-ride,
+.btn-accept-ride {
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.btn-reject-ride {
+  background: #fee2e2;
+  color: var(--status-red);
+}
+
+.btn-accept-ride {
+  background: var(--status-green);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.3);
+}
+
 /* Earnings & Profile Panels */
 .tab-panel {
   flex: 1;

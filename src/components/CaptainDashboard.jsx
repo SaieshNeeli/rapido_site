@@ -2,6 +2,7 @@ import { useState } from 'react';
 import MapView from './MapView.jsx';
 import LiveLocation from './LiveLocation.jsx';
 import LocationSearch from './LocationSearch.jsx';
+import { formatDistance } from '../services/routing.js';
 
 export default function CaptainDashboard({
   captain,
@@ -18,6 +19,8 @@ export default function CaptainDashboard({
   pickupLocation,
   destinationLocation,
   isResolvingAddress,
+  activeRide,
+  isSimulatingRequest,
   onToggleOnline,
   onToggleSheet,
   onAutoFollowChange,
@@ -29,11 +32,15 @@ export default function CaptainDashboard({
   onSelectLocation,
   onUseCurrentAsPickup,
   onClearLocation,
+  onSimulateRideRequest,
+  onCancelActiveRide,
   onResetDemo,
 }) {
   const [confirmingReset, setConfirmingReset] = useState(false);
 
   const activeCaptainPosition = isPreviewMode ? previewPosition : livePosition;
+  const canSimulateRide =
+    isOnline && Boolean(pickupLocation) && Boolean(destinationLocation);
 
   const mapStatusLabel = (() => {
     if (isPreviewMode && previewPosition) {
@@ -242,38 +249,79 @@ export default function CaptainDashboard({
           <span className="sheet-handle-bar" aria-hidden="true" />
         </button>
 
-        <div className="sheet-status-row">
-          <div>
-            <div className="sheet-duty-title">
-              {isOnline ? 'You are Online' : 'You are Offline'}
+        {activeRide ? (
+          <div className="accepted-ride-banner">
+            <div className="accepted-banner-top">
+              <span className="accepted-pill">RIDE ACCEPTED (DEMO)</span>
+              <span className="accepted-fare">&#8377;{activeRide.estimatedFare}</span>
             </div>
-            <div className="sheet-duty-subtitle">
-              {isOnline
-                ? 'Select pickup & destination to prepare a demo ride'
-                : 'Go online to receive simulated ride requests'}
+            <div className="accepted-passenger">
+              Passenger: <strong>{activeRide.passengerName}</strong> &bull; Trip{' '}
+              {formatDistance(activeRide.tripDistanceMeters)}
             </div>
+            <p className="accepted-stage-note">
+              Full Captain-to-pickup live navigation &amp; route polyline unlock
+              in Stage 7.
+            </p>
+            <button
+              type="button"
+              className="btn-secondary-full"
+              onClick={onCancelActiveRide}
+            >
+              End Demo Ride &amp; Return to Duty
+            </button>
           </div>
-          <button
-            type="button"
-            className={`quick-duty-btn ${isOnline ? 'go-offline' : 'go-online'}`}
-            onClick={onToggleOnline}
-          >
-            {isOnline ? 'Go Offline' : 'Go Online'}
-          </button>
-        </div>
+        ) : (
+          <>
+            <div className="sheet-status-row">
+              <div>
+                <div className="sheet-duty-title">
+                  {isOnline ? 'You are Online' : 'You are Offline'}
+                </div>
+                <div className="sheet-duty-subtitle">
+                  {isOnline
+                    ? 'Set pickup & destination to simulate a ride request'
+                    : 'Go online to receive simulated ride requests'}
+                </div>
+              </div>
+              <button
+                type="button"
+                className={`quick-duty-btn ${isOnline ? 'go-offline' : 'go-online'}`}
+                onClick={onToggleOnline}
+              >
+                {isOnline ? 'Go Offline' : 'Go Online'}
+              </button>
+            </div>
 
-        <LocationSearch
-          pickup={pickupLocation}
-          destination={destinationLocation}
-          activeCaptainPosition={activeCaptainPosition}
-          isPreviewMode={isPreviewMode}
-          mapPickMode={mapPickMode}
-          isResolvingAddress={isResolvingAddress}
-          onSelectLocation={onSelectLocation}
-          onUseCurrentAsPickup={onUseCurrentAsPickup}
-          onStartMapPick={onSetMapPickMode}
-          onClearLocation={onClearLocation}
-        />
+            <LocationSearch
+              pickup={pickupLocation}
+              destination={destinationLocation}
+              activeCaptainPosition={activeCaptainPosition}
+              isPreviewMode={isPreviewMode}
+              mapPickMode={mapPickMode}
+              isResolvingAddress={isResolvingAddress}
+              onSelectLocation={onSelectLocation}
+              onUseCurrentAsPickup={onUseCurrentAsPickup}
+              onStartMapPick={onSetMapPickMode}
+              onClearLocation={onClearLocation}
+            />
+
+            <button
+              type="button"
+              className="simulate-ride-btn"
+              disabled={!canSimulateRide || isSimulatingRequest}
+              onClick={onSimulateRideRequest}
+            >
+              {!isOnline
+                ? 'Go Online to Simulate Ride'
+                : !pickupLocation || !destinationLocation
+                  ? 'Select Pickup & Destination First'
+                  : isSimulatingRequest
+                    ? 'Calculating Route & Fare...'
+                    : 'Simulate Incoming Ride'}
+            </button>
+          </>
+        )}
 
         {sheetExpanded && (
           <>

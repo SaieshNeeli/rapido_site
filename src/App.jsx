@@ -2,16 +2,24 @@ import { useCallback, useEffect, useState } from 'react';
 import CaptainHeader from './components/CaptainHeader.jsx';
 import CaptainDashboard from './components/CaptainDashboard.jsx';
 import BottomNavigation from './components/BottomNavigation.jsx';
+import RideRequest from './components/RideRequest.jsx';
 import { startWatchingLocation } from './services/geolocation.js';
 import { reverseGeocode } from './services/geocoding.js';
 import {
+  estimateDemoFare,
+  fetchRoadRoute,
+  haversineDistanceKm,
+} from './services/routing.js';
+import {
   DEFAULT_CAPTAIN_PROFILE,
   DEFAULT_DASHBOARD_PREFS,
+  loadActiveRide,
   loadCaptainProfile,
   loadDashboardPrefs,
   loadOnlineStatus,
   loadSelectedLocation,
   resetAllDemoStorage,
+  saveActiveRide,
   saveCaptainProfile,
   saveDashboardPrefs,
   saveOnlineStatus,
@@ -25,6 +33,13 @@ const DEFAULT_PREVIEW_COORDS = {
   timestamp: Date.now(),
 };
 
+const FICTIONAL_PASSENGERS = [
+  { name: 'Rohan Sharma', rating: 4.9 },
+  { name: 'Ananya Iyer', rating: 4.8 },
+  { name: 'Karthik Nair', rating: 4.7 },
+  { name: 'Meera Joshi', rating: 4.9 },
+];
+
 export default function App() {
   const [captain, setCaptain] = useState(() => loadCaptainProfile());
   const [isOnline, setIsOnline] = useState(() => loadOnlineStatus());
@@ -37,7 +52,7 @@ export default function App() {
 
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [previewPosition, setPreviewPosition] = useState(DEFAULT_PREVIEW_COORDS);
-  const [mapPickMode, setMapPickMode] = useState(null); // 'preview' | 'pickup' | 'destination' | null
+  const [mapPickMode, setMapPickMode] = useState(null);
 
   const [pickupLocation, setPickupLocation] = useState(() =>
     loadSelectedLocation('pickup')
@@ -46,6 +61,11 @@ export default function App() {
     loadSelectedLocation('destination')
   );
   const [isResolvingAddress, setIsResolvingAddress] = useState(null);
+
+  const [pendingRequest, setPendingRequest] = useState(null);
+  const [isSimulatingRequest, setIsSimulatingRequest] = useState(false);
+  const [passengerIndex, setPassengerIndex] = useState(0);
+  const [activeRide, setActiveRide] = useState(() => loadActiveRide());
 
   useEffect(() => {
     saveCaptainProfile(captain);
@@ -66,6 +86,10 @@ export default function App() {
   useEffect(() => {
     saveSelectedLocation('destination', destinationLocation);
   }, [destinationLocation]);
+
+  useEffect(() => {
+    saveActiveRide(activeRide);
+  }, [activeRide]);
 
   useEffect(() => {
     if (isPreviewMode) return undefined;
@@ -198,6 +222,61 @@ export default function App() {
     }
   };
 
+  const handleSimulateRideRequest = async () => {
+    if (!isOnline || !pickupLocation || !destinationLocation) return;
+
+    setIsSimulatingRequest(true);
+    const passenger =
+      FICTIONAL_PASSENGERS[passengerIndex % FICTIONAL_PASSENGERS.length];
+    setPassengerIndex((idx) => idx + 1);
+
+    const captainOrigin = activeCaptainPosition || pickupLocation;
+
+    const [toPickupRoute, tripRoute] = await Promise.all([
+      fetchRoadRoute(captainOrigin, pickupLocation),
+      fetchRoadRoute(pickupLocation, destinationLocation),
+    ]);
+
+    const toPickupMeters =
+      toPickupRoute?.distanceMeters ??
+      haversineDistanceKm(captainOrigin, pickupLocation) * 1000;
+    const tripDistanceMeters =
+      tripRoute?.distanceMeters ??
+      haversineDistanceKm(pickupLocation, destinationLocation) * 1000;
+
+    setPendingRequest({
+      id: `DEMO-${Date.now().toString().slice(-5)}`,
+      passengerName: passenger.name,
+      passengerRating: passenger.rating,
+      pickup: pickupLocation,
+      destination: destinationLocation,
+      toPickupMeters,
+      tripDistanceMeters,
+      estimatedFare: estimateDemoFare(tripDistanceMeters),
+    });
+    setIsSimulatingRequest(false);
+  };
+
+  const handleAcceptRide = () => {
+    if (!pendingRequest) return;
+    setActiveRide({
+      ...pendingRequest,
+      status: 'accepted',
+      acceptedAt: Date.now(),
+      startedAt: null,
+      completedAt: null,
+    });
+    setPendingRequest(null);
+  };
+
+  const handleRejectRide = () => {
+    setPendingRequest(null);
+  };
+
+  const handleCancelActiveRide = () => {
+    setActiveRide(null);
+  };
+
   const handleResetDemo = () => {
     resetAllDemoStorage();
     setCaptain(DEFAULT_CAPTAIN_PROFILE);
@@ -207,6 +286,8 @@ export default function App() {
     setMapPickMode(null);
     setPickupLocation(null);
     setDestinationLocation(null);
+    setPendingRequest(null);
+    setActiveRide(null);
     setGpsRetryNonce((n) => n + 1);
   };
 
@@ -239,6 +320,8 @@ export default function App() {
           pickupLocation={pickupLocation}
           destinationLocation={destinationLocation}
           isResolvingAddress={isResolvingAddress}
+          activeRide={activeRide}
+          isSimulatingRequest={isSimulatingRequest}
           onToggleOnline={handleToggleOnline}
           onToggleSheet={handleToggleSheet}
           onAutoFollowChange={handleAutoFollowChange}
@@ -250,9 +333,18 @@ export default function App() {
           onSelectLocation={handleSelectLocation}
           onUseCurrentAsPickup={handleUseCurrentAsPickup}
           onClearLocation={handleClearLocation}
+          onSimulateRideRequest={handleSimulateRideRequest}
+          onCancelActiveRide={handleCancelActiveRide}
           onResetDemo={handleResetDemo}
         />
       </main>
+
+      <RideRequest
+        request={pendingRequest}
+        isCalculating={isSimulatingRequest}
+        onAccept={handleAcceptRide}
+        onReject={handleRejectRide}
+      />
 
       <BottomNavigation
         activeTab={prefs.activeTab}
