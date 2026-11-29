@@ -1,12 +1,16 @@
 import { useState } from 'react';
+import MapView from './MapView.jsx';
 
 export default function CaptainDashboard({
   captain,
   isOnline,
   activeTab,
   sheetExpanded,
+  autoFollowGps,
+  mapPosition,
   onToggleOnline,
   onToggleSheet,
+  onAutoFollowChange,
   onResetDemo,
 }) {
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -172,36 +176,16 @@ export default function CaptainDashboard({
 
   return (
     <section className="duty-view" aria-label="Captain duty dashboard">
-      {/* Map-first viewport occupying most of the screen (Leaflet integrates in Stage 3) */}
-      <div className="map-stage-area">
-        <div className="map-placeholder-canvas">
-          <div className="map-floating-top">
-            <div className="location-chip">
-              <span
-                className={`gps-pulse ${isOnline ? 'is-active' : 'is-paused'}`}
-                aria-hidden="true"
-              />
-              <span>Current Location: Awaiting GPS (Stage 4)</span>
-            </div>
-          </div>
+      <MapView
+        captainPosition={mapPosition}
+        hasLiveGps={false}
+        isOnline={isOnline}
+        autoFollow={autoFollowGps}
+        onAutoFollowChange={onAutoFollowChange}
+        statusLabel="OpenStreetMap Preview • Live GPS in Stage 4"
+      />
 
-          <div className="map-center-marker" aria-hidden="true">
-            <div className="captain-puck">SB</div>
-          </div>
-
-          <div className="map-stage-notice">
-            <strong>Map Viewport Ready</strong>
-            <span>
-              Interactive Leaflet + OpenStreetMap map will mount here in Stage 3
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom Sheet for Captain Metrics & Ride Controls */}
-      <div
-        className={`dashboard-sheet ${sheetExpanded ? 'is-expanded' : ''}`}
-      >
+      <div className={`dashboard-sheet ${sheetExpanded ? 'is-expanded' : ''}`}>
         <button
           type="button"
           className="sheet-handle-btn"
@@ -221,7 +205,8 @@ export default function CaptainDashboard({
             </div>
             <div className="sheet-duty-subtitle">
               {isOnline
-                ? 'Ready for simulated ride requests (Stage 6)'
+                ? 'OpenStreetMap active • Auto-follow ' +
+                  (autoFollowGps ? 'ON' : 'PAUSED')
                 : 'Go online to receive simulated ride requests'}
             </div>
           </div>
@@ -258,9 +243,9 @@ export default function CaptainDashboard({
               <span className="mono-value">{captain.vehicleNumber}</span>
             </div>
             <div className="location-summary-row">
-              <span className="location-summary-label">Current Location</span>
-              <span className="location-summary-value">
-                GPS integration pending (Stage 4)
+              <span className="location-summary-label">Map Center (Preview)</span>
+              <span className="location-summary-value mono-value">
+                {mapPosition.lat.toFixed(4)}, {mapPosition.lng.toFixed(4)}
               </span>
             </div>
           </div>

@@ -14,6 +14,12 @@ import {
   saveOnlineStatus,
 } from './services/storage.js';
 
+// Default map center for Stage 3 preview before live device GPS attaches in Stage 4
+const DEFAULT_PREVIEW_CENTER = {
+  lat: 12.9716,
+  lng: 77.5946,
+};
+
 export default function App() {
   const [captain, setCaptain] = useState(() => loadCaptainProfile());
   const [isOnline, setIsOnline] = useState(() => loadOnlineStatus());
@@ -43,6 +49,10 @@ export default function App() {
     setPrefs((prev) => ({ ...prev, sheetExpanded: !prev.sheetExpanded }));
   };
 
+  const handleAutoFollowChange = (nextFollow) => {
+    setPrefs((prev) => ({ ...prev, autoFollowGps: nextFollow }));
+  };
+
   const handleResetDemo = () => {
     resetAllDemoStorage();
     setCaptain(DEFAULT_CAPTAIN_PROFILE);
@@ -69,8 +79,11 @@ export default function App() {
           isOnline={isOnline}
           activeTab={prefs.activeTab}
           sheetExpanded={prefs.sheetExpanded}
+          autoFollowGps={prefs.autoFollowGps}
+          mapPosition={DEFAULT_PREVIEW_CENTER}
           onToggleOnline={handleToggleOnline}
           onToggleSheet={handleToggleSheet}
+          onAutoFollowChange={handleAutoFollowChange}
           onResetDemo={handleResetDemo}
         />
       </main>
