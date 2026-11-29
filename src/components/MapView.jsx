@@ -6,6 +6,8 @@ const OSM_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
+const FALLBACK_VIEW_CENTER = [20.5937, 78.9629];
+
 function createTextNode(text) {
   const span = document.createElement('span');
   span.textContent = text;
@@ -15,27 +17,47 @@ function createTextNode(text) {
 export default function MapView({
   captainPosition,
   hasLiveGps = false,
+  isPreviewMode = false,
   isOnline,
   autoFollow = true,
   onAutoFollowChange,
   statusLabel,
+  mapPickMode = null,
+  onMapSelect,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const captainMarkerRef = useRef(null);
+  const accuracyCircleRef = useRef(null);
+  const hasCenteredInitialFixRef = useRef(false);
   const autoFollowRef = useRef(autoFollow);
+  const mapPickModeRef = useRef(mapPickMode);
+  const onMapSelectRef = useRef(onMapSelect);
 
   useEffect(() => {
     autoFollowRef.current = autoFollow;
   }, [autoFollow]);
 
+  useEffect(() => {
+    mapPickModeRef.current = mapPickMode;
+  }, [mapPickMode]);
+
+  useEffect(() => {
+    onMapSelectRef.current = onMapSelect;
+  }, [onMapSelect]);
+
   // Initialize Leaflet map once on mount
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return undefined;
 
+    const initialCenter = captainPosition
+      ? [captainPosition.lat, captainPosition.lng]
+      : FALLBACK_VIEW_CENTER;
+    const initialZoom = captainPosition ? 16 : 5;
+
     const map = L.map(containerRef.current, {
-      center: [captainPosition.lat, captainPosition.lng],
-      zoom: 15,
+      center: initialCenter,
+      zoom: initialZoom,
       zoomControl: false,
       attributionControl: true,
     });
@@ -45,35 +67,22 @@ export default function MapView({
       maxZoom: 19,
     }).addTo(map);
 
-    const icon = L.divIcon({
-      className: `captain-leaflet-marker ${
-        isOnline ? 'is-online' : 'is-offline'
-      }`,
-      html: '',
-      iconSize: [42, 42],
-      iconAnchor: [21, 21],
-    });
-
-    const marker = L.marker([captainPosition.lat, captainPosition.lng], {
-      icon,
-      keyboard: false,
-    }).addTo(map);
-
-    marker.bindTooltip(
-      createTextNode(
-        hasLiveGps ? 'Captain (Live GPS)' : 'Default Map Preview Center'
-      ),
-      { direction: 'top', offset: [0, -18] }
-    );
-
     map.on('dragstart', () => {
       if (autoFollowRef.current && onAutoFollowChange) {
         onAutoFollowChange(false);
       }
     });
 
+    map.on('click', (event) => {
+      if (mapPickModeRef.current && onMapSelectRef.current) {
+        onMapSelectRef.current({
+          lat: event.latlng.lat,
+          lng: event.latlng.lng,
+        });
+      }
+    });
+
     mapRef.current = map;
-    captainMarkerRef.current = marker;
 
     const resizeObserver = new ResizeObserver(() => {
       map.invalidateSize();
@@ -85,45 +94,93 @@ export default function MapView({
       map.remove();
       mapRef.current = null;
       captainMarkerRef.current = null;
+      accuracyCircleRef.current = null;
+      hasCenteredInitialFixRef.current = false;
     };
   }, []);
 
-  // Update captain marker icon & tooltip when online state or GPS flag changes
-  useEffect(() => {
-    const marker = captainMarkerRef.current;
-    if (!marker) return;
-
-    marker.setIcon(
-      L.divIcon({
-        className: `captain-leaflet-marker ${
-          isOnline ? 'is-online' : 'is-offline'
-        }`,
-        html: '',
-        iconSize: [42, 42],
-        iconAnchor: [21, 21],
-      })
-    );
-
-    marker.setTooltipContent(
-      createTextNode(
-        hasLiveGps ? 'Captain (Live GPS)' : 'Default Map Preview Center'
-      )
-    );
-  }, [isOnline, hasLiveGps]);
-
-  // Update marker position and pan map when autoFollow is enabled
+  // Keep Captain marker and GPS accuracy ring synced with actual GPS or explicit preview position
   useEffect(() => {
     const map = mapRef.current;
-    const marker = captainMarkerRef.current;
-    if (!map || !marker || !captainPosition) return;
+    if (!map) return;
+
+    if (!captainPosition) {
+      if (captainMarkerRef.current) {
+        captainMarkerRef.current.remove();
+        captainMarkerRef.current = null;
+      }
+      if (accuracyCircleRef.current) {
+        accuracyCircleRef.current.remove();
+        accuracyCircleRef.current = null;
+      }
+      hasCenteredInitialFixRef.current = false;
+      return;
+    }
 
     const nextLatLng = [captainPosition.lat, captainPosition.lng];
-    marker.setLatLng(nextLatLng);
+    const markerClass = `captain-leaflet-marker ${
+      isOnline ? 'is-online' : 'is-offline'
+    } ${isPreviewMode ? 'is-preview' : ''}`;
+    const tooltipLabel = isPreviewMode
+      ? 'Captain (Manual Preview)'
+      : 'Captain (Live GPS)';
 
-    if (autoFollow) {
+    if (!captainMarkerRef.current) {
+      const marker = L.marker(nextLatLng, {
+        icon: L.divIcon({
+          className: markerClass,
+          html: '',
+          iconSize: [42, 42],
+          iconAnchor: [21, 21],
+        }),
+        keyboard: false,
+      }).addTo(map);
+      marker.bindTooltip(createTextNode(tooltipLabel), {
+        direction: 'top',
+        offset: [0, -18],
+      });
+      captainMarkerRef.current = marker;
+    } else {
+      captainMarkerRef.current.setLatLng(nextLatLng);
+      captainMarkerRef.current.setIcon(
+        L.divIcon({
+          className: markerClass,
+          html: '',
+          iconSize: [42, 42],
+          iconAnchor: [21, 21],
+        })
+      );
+      captainMarkerRef.current.setTooltipContent(createTextNode(tooltipLabel));
+    }
+
+    // Accuracy halo for real GPS fixes
+    if (hasLiveGps && !isPreviewMode && captainPosition.accuracy) {
+      const clampedRadius = Math.min(captainPosition.accuracy, 250);
+      if (!accuracyCircleRef.current) {
+        accuracyCircleRef.current = L.circle(nextLatLng, {
+          radius: clampedRadius,
+          color: '#2563eb',
+          weight: 1.5,
+          fillColor: '#3b82f6',
+          fillOpacity: 0.12,
+        }).addTo(map);
+      } else {
+        accuracyCircleRef.current.setLatLng(nextLatLng);
+        accuracyCircleRef.current.setRadius(clampedRadius);
+      }
+    } else if (accuracyCircleRef.current) {
+      accuracyCircleRef.current.remove();
+      accuracyCircleRef.current = null;
+    }
+
+    // Snap zoom to street level on first position fix, then pan smoothly
+    if (!hasCenteredInitialFixRef.current) {
+      hasCenteredInitialFixRef.current = true;
+      map.setView(nextLatLng, 16, { animate: true });
+    } else if (autoFollow) {
       map.panTo(nextLatLng, { animate: true, duration: 0.45 });
     }
-  }, [captainPosition, autoFollow]);
+  }, [captainPosition, hasLiveGps, isPreviewMode, isOnline, autoFollow]);
 
   const handleZoomIn = () => {
     mapRef.current?.zoomIn();
@@ -135,17 +192,23 @@ export default function MapView({
 
   const handleRecenter = () => {
     const map = mapRef.current;
-    if (!map || !captainPosition) return;
+    if (!map) return;
     if (onAutoFollowChange) {
       onAutoFollowChange(true);
     }
-    map.setView([captainPosition.lat, captainPosition.lng], Math.max(map.getZoom(), 15), {
-      animate: true,
-    });
+    if (captainPosition) {
+      map.setView(
+        [captainPosition.lat, captainPosition.lng],
+        Math.max(map.getZoom(), 16),
+        { animate: true }
+      );
+    }
   };
 
   return (
-    <div className="map-stage-area">
+    <div
+      className={`map-stage-area ${mapPickMode ? 'is-pick-cursor' : ''}`}
+    >
       <div
         ref={containerRef}
         className="leaflet-map-container"
@@ -157,15 +220,28 @@ export default function MapView({
         <div className="location-chip">
           <span
             className={`gps-pulse ${
-              hasLiveGps && isOnline ? 'is-active' : 'is-paused'
+              hasLiveGps && isOnline
+                ? 'is-active'
+                : isPreviewMode
+                  ? 'is-preview'
+                  : 'is-paused'
             }`}
             aria-hidden="true"
           />
           <span>{statusLabel}</span>
         </div>
+
+        {mapPickMode && (
+          <div className="pick-mode-banner">
+            Tap anywhere on the map to set preview location
+          </div>
+        )}
       </div>
 
-      <div className="map-controls-stack" aria-label="Map zoom and recenter controls">
+      <div
+        className="map-controls-stack"
+        aria-label="Map zoom and recenter controls"
+      >
         <button
           type="button"
           className="map-ctrl-btn"

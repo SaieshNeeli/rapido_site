@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import MapView from './MapView.jsx';
+import LiveLocation from './LiveLocation.jsx';
 
 export default function CaptainDashboard({
   captain,
@@ -7,13 +8,40 @@ export default function CaptainDashboard({
   activeTab,
   sheetExpanded,
   autoFollowGps,
-  mapPosition,
+  gpsStatus,
+  gpsError,
+  livePosition,
+  previewPosition,
+  isPreviewMode,
+  isPickingPreviewOnMap,
   onToggleOnline,
   onToggleSheet,
   onAutoFollowChange,
+  onRetryGps,
+  onEnablePreviewMode,
+  onSelectPresetPreview,
+  onTogglePickPreviewOnMap,
+  onMapSelect,
   onResetDemo,
 }) {
   const [confirmingReset, setConfirmingReset] = useState(false);
+
+  const activeCaptainPosition = isPreviewMode ? previewPosition : livePosition;
+
+  const mapStatusLabel = (() => {
+    if (isPreviewMode && previewPosition) {
+      return `Preview Mode: ${previewPosition.lat.toFixed(4)}, ${previewPosition.lng.toFixed(4)}`;
+    }
+    if (gpsStatus === 'active' && livePosition) {
+      const acc =
+        livePosition.accuracy != null ? ` (±${livePosition.accuracy}m)` : '';
+      return `Live GPS: ${livePosition.lat.toFixed(5)}, ${livePosition.lng.toFixed(5)}${acc}`;
+    }
+    if (gpsStatus === 'error') {
+      return gpsError?.title || 'GPS Unavailable';
+    }
+    return 'Acquiring live device GPS...';
+  })();
 
   if (activeTab === 'earnings') {
     const goalTarget = 1000;
@@ -30,8 +58,8 @@ export default function CaptainDashboard({
             &#8377;{captain.todayEarnings.toLocaleString('en-IN')}
           </div>
           <div className="earnings-sub">
-            {captain.todayRides} demo rides completed today &bull; {captain.totalRides}{' '}
-            total rides
+            {captain.todayRides} demo rides completed today &bull;{' '}
+            {captain.totalRides} total rides
           </div>
 
           <div className="goal-meter" aria-label="Daily demo earnings target">
@@ -54,7 +82,9 @@ export default function CaptainDashboard({
           <h2 className="card-heading">Performance Snapshot (Demo)</h2>
           <div className="stats-grid">
             <div className="stat-box">
-              <span className="stat-value">{captain.rating.toFixed(2)} &#9733;</span>
+              <span className="stat-value">
+                {captain.rating.toFixed(2)} &#9733;
+              </span>
               <span className="stat-label">Captain Rating</span>
             </div>
             <div className="stat-box">
@@ -62,7 +92,9 @@ export default function CaptainDashboard({
               <span className="stat-label">Total Rides</span>
             </div>
             <div className="stat-box">
-              <span className="stat-value">{isOnline ? 'Active' : 'Paused'}</span>
+              <span className="stat-value">
+                {isOnline ? 'Active' : 'Paused'}
+              </span>
               <span className="stat-label">Duty Status</span>
             </div>
           </div>
@@ -177,12 +209,15 @@ export default function CaptainDashboard({
   return (
     <section className="duty-view" aria-label="Captain duty dashboard">
       <MapView
-        captainPosition={mapPosition}
-        hasLiveGps={false}
+        captainPosition={activeCaptainPosition}
+        hasLiveGps={!isPreviewMode && gpsStatus === 'active'}
+        isPreviewMode={isPreviewMode}
         isOnline={isOnline}
         autoFollow={autoFollowGps}
         onAutoFollowChange={onAutoFollowChange}
-        statusLabel="OpenStreetMap Preview • Live GPS in Stage 4"
+        statusLabel={mapStatusLabel}
+        mapPickMode={isPickingPreviewOnMap ? 'preview' : null}
+        onMapSelect={onMapSelect}
       />
 
       <div className={`dashboard-sheet ${sheetExpanded ? 'is-expanded' : ''}`}>
@@ -205,8 +240,9 @@ export default function CaptainDashboard({
             </div>
             <div className="sheet-duty-subtitle">
               {isOnline
-                ? 'OpenStreetMap active • Auto-follow ' +
-                  (autoFollowGps ? 'ON' : 'PAUSED')
+                ? isPreviewMode
+                  ? 'Manual preview position active'
+                  : 'Tracking live device location'
                 : 'Go online to receive simulated ride requests'}
             </div>
           </div>
@@ -232,21 +268,32 @@ export default function CaptainDashboard({
           <div className="metric-divider" aria-hidden="true" />
           <div className="metric-item">
             <span className="metric-label">Rating</span>
-            <span className="metric-value">{captain.rating.toFixed(2)} &#9733;</span>
+            <span className="metric-value">
+              {captain.rating.toFixed(2)} &#9733;
+            </span>
           </div>
         </div>
+
+        <LiveLocation
+          gpsStatus={gpsStatus}
+          gpsError={gpsError}
+          livePosition={livePosition}
+          previewPosition={previewPosition}
+          isPreviewMode={isPreviewMode}
+          isPickingPreviewOnMap={isPickingPreviewOnMap}
+          autoFollowGps={autoFollowGps}
+          onToggleAutoFollow={() => onAutoFollowChange(!autoFollowGps)}
+          onRetryGps={onRetryGps}
+          onEnablePreviewMode={onEnablePreviewMode}
+          onSelectPresetPreview={onSelectPresetPreview}
+          onTogglePickPreviewOnMap={onTogglePickPreviewOnMap}
+        />
 
         {sheetExpanded && (
           <div className="sheet-extra-details">
             <div className="vehicle-summary-pill">
               <span>{captain.vehicleModel}</span>
               <span className="mono-value">{captain.vehicleNumber}</span>
-            </div>
-            <div className="location-summary-row">
-              <span className="location-summary-label">Map Center (Preview)</span>
-              <span className="location-summary-value mono-value">
-                {mapPosition.lat.toFixed(4)}, {mapPosition.lng.toFixed(4)}
-              </span>
             </div>
           </div>
         )}

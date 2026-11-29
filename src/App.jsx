@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import CaptainHeader from './components/CaptainHeader.jsx';
 import CaptainDashboard from './components/CaptainDashboard.jsx';
 import BottomNavigation from './components/BottomNavigation.jsx';
+import { startWatchingLocation } from './services/geolocation.js';
 import {
   DEFAULT_CAPTAIN_PROFILE,
   DEFAULT_DASHBOARD_PREFS,
@@ -14,16 +15,26 @@ import {
   saveOnlineStatus,
 } from './services/storage.js';
 
-// Default map center for Stage 3 preview before live device GPS attaches in Stage 4
-const DEFAULT_PREVIEW_CENTER = {
-  lat: 12.9716,
-  lng: 77.5946,
+const DEFAULT_PREVIEW_COORDS = {
+  lat: 12.9756,
+  lng: 77.6066,
+  accuracy: null,
+  timestamp: Date.now(),
 };
 
 export default function App() {
   const [captain, setCaptain] = useState(() => loadCaptainProfile());
   const [isOnline, setIsOnline] = useState(() => loadOnlineStatus());
   const [prefs, setPrefs] = useState(() => loadDashboardPrefs());
+
+  const [gpsStatus, setGpsStatus] = useState('searching');
+  const [gpsError, setGpsError] = useState(null);
+  const [livePosition, setLivePosition] = useState(null);
+  const [gpsRetryNonce, setGpsRetryNonce] = useState(0);
+
+  const [isPreviewMode, setIsPreviewMode] = useState(false);
+  const [previewPosition, setPreviewPosition] = useState(DEFAULT_PREVIEW_COORDS);
+  const [isPickingPreviewOnMap, setIsPickingPreviewOnMap] = useState(false);
 
   useEffect(() => {
     saveCaptainProfile(captain);
@@ -37,6 +48,29 @@ export default function App() {
     saveDashboardPrefs(prefs);
   }, [prefs]);
 
+  useEffect(() => {
+    if (isPreviewMode) return undefined;
+
+    setGpsStatus('searching');
+    setGpsError(null);
+
+    const stopWatch = startWatchingLocation({
+      onPosition: (position) => {
+        setLivePosition(position);
+        setGpsStatus('active');
+        setGpsError(null);
+      },
+      onError: (err) => {
+        setGpsStatus('error');
+        setGpsError(err);
+      },
+    });
+
+    return () => {
+      stopWatch();
+    };
+  }, [isPreviewMode, gpsRetryNonce]);
+
   const handleToggleOnline = () => {
     setIsOnline((prev) => !prev);
   };
@@ -49,8 +83,46 @@ export default function App() {
     setPrefs((prev) => ({ ...prev, sheetExpanded: !prev.sheetExpanded }));
   };
 
-  const handleAutoFollowChange = (nextFollow) => {
+  const handleAutoFollowChange = useCallback((nextFollow) => {
     setPrefs((prev) => ({ ...prev, autoFollowGps: nextFollow }));
+  }, []);
+
+  const handleRetryGps = () => {
+    setIsPreviewMode(false);
+    setIsPickingPreviewOnMap(false);
+    setGpsRetryNonce((n) => n + 1);
+  };
+
+  const handleEnablePreviewMode = () => {
+    setIsPreviewMode(true);
+    setIsPickingPreviewOnMap(false);
+    setPreviewPosition((prev) => ({
+      ...prev,
+      timestamp: Date.now(),
+    }));
+  };
+
+  const handleSelectPresetPreview = (loc) => {
+    setIsPreviewMode(true);
+    setIsPickingPreviewOnMap(false);
+    setPreviewPosition({
+      lat: loc.lat,
+      lng: loc.lng,
+      accuracy: null,
+      timestamp: Date.now(),
+    });
+    handleAutoFollowChange(true);
+  };
+
+  const handleMapSelect = (latlng) => {
+    if (!isPickingPreviewOnMap) return;
+    setPreviewPosition({
+      lat: latlng.lat,
+      lng: latlng.lng,
+      accuracy: null,
+      timestamp: Date.now(),
+    });
+    setIsPickingPreviewOnMap(false);
   };
 
   const handleResetDemo = () => {
@@ -58,6 +130,9 @@ export default function App() {
     setCaptain(DEFAULT_CAPTAIN_PROFILE);
     setIsOnline(true);
     setPrefs(DEFAULT_DASHBOARD_PREFS);
+    setIsPreviewMode(false);
+    setIsPickingPreviewOnMap(false);
+    setGpsRetryNonce((n) => n + 1);
   };
 
   return (
@@ -80,10 +155,22 @@ export default function App() {
           activeTab={prefs.activeTab}
           sheetExpanded={prefs.sheetExpanded}
           autoFollowGps={prefs.autoFollowGps}
-          mapPosition={DEFAULT_PREVIEW_CENTER}
+          gpsStatus={gpsStatus}
+          gpsError={gpsError}
+          livePosition={livePosition}
+          previewPosition={previewPosition}
+          isPreviewMode={isPreviewMode}
+          isPickingPreviewOnMap={isPickingPreviewOnMap}
           onToggleOnline={handleToggleOnline}
           onToggleSheet={handleToggleSheet}
           onAutoFollowChange={handleAutoFollowChange}
+          onRetryGps={handleRetryGps}
+          onEnablePreviewMode={handleEnablePreviewMode}
+          onSelectPresetPreview={handleSelectPresetPreview}
+          onTogglePickPreviewOnMap={() =>
+            setIsPickingPreviewOnMap((prev) => !prev)
+          }
+          onMapSelect={handleMapSelect}
           onResetDemo={handleResetDemo}
         />
       </main>
