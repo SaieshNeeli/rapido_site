@@ -4,6 +4,7 @@ import LiveLocation from './LiveLocation.jsx';
 import LocationSearch from './LocationSearch.jsx';
 import RideTracking from './RideTracking.jsx';
 import RideSummary from './RideSummary.jsx';
+import { formatDistance } from '../services/routing.js';
 
 export default function CaptainDashboard({
   captain,
@@ -21,6 +22,7 @@ export default function CaptainDashboard({
   destinationLocation,
   isResolvingAddress,
   activeRide,
+  rideHistory = [],
   routeInfo,
   isRouting,
   isSimulatingRequest,
@@ -118,6 +120,44 @@ export default function CaptainDashboard({
               <span className="stat-label">Status</span>
             </div>
           </div>
+        </div>
+
+        <div className="panel-card">
+          <h2 className="card-heading">Recent Completed Rides</h2>
+          {rideHistory.length === 0 ? (
+            <p className="empty-history-text">
+              Completed rides will appear here and persist across refreshes.
+            </p>
+          ) : (
+            <div className="history-list">
+              {rideHistory.map((item) => (
+                <div key={item.id} className="history-item">
+                  <div className="history-item-top">
+                    <span className="history-passenger">
+                      {item.passengerName}
+                    </span>
+                    <span className="history-fare">
+                      +&#8377;{item.fare}
+                    </span>
+                  </div>
+                  <div className="history-route">
+                    {item.pickupAddress} &rarr; {item.destinationAddress}
+                  </div>
+                  <div className="history-meta">
+                    <span>{formatDistance(item.distanceMeters)}</span>
+                    <span>
+                      {item.completedAt
+                        ? new Date(item.completedAt).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : ''}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     );

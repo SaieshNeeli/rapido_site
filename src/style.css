@@ -1816,6 +1816,60 @@ button {
   box-shadow: 0 4px 16px rgba(249, 201, 53, 0.35);
 }
 
+/* Completed Ride History List */
+.empty-history-text {
+  font-size: 0.8125rem;
+  color: var(--ink-secondary);
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.history-item {
+  background: var(--surface-bg);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.history-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.history-passenger {
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.history-fare {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: var(--status-green);
+}
+
+.history-route {
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.6875rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
 /* Earnings & Profile Panels */
 .tab-panel {
   flex: 1;

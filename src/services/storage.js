@@ -5,6 +5,8 @@ const STORAGE_KEYS = {
   PICKUP_LOCATION: 'swiftbike_pickup_location_v1',
   DESTINATION_LOCATION: 'swiftbike_destination_location_v1',
   ACTIVE_RIDE: 'swiftbike_active_ride_v1',
+  RIDE_HISTORY: 'swiftbike_ride_history_v1',
+  PREVIEW_STATE: 'swiftbike_preview_state_v1',
 };
 
 export const DEFAULT_CAPTAIN_PROFILE = {
@@ -31,7 +33,7 @@ function safeReadJson(key, fallback) {
     const raw = window.localStorage.getItem(key);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    if (parsed === null || typeof parsed !== 'object') {
       return fallback;
     }
     return parsed;
@@ -48,9 +50,19 @@ function safeWriteJson(key, value) {
   }
 }
 
+function normalizeStaticField(value, legacyDemoValue, cleanDefault) {
+  if (typeof value !== 'string' || !value.trim()) {
+    return cleanDefault;
+  }
+  if (value.trim() === legacyDemoValue) {
+    return cleanDefault;
+  }
+  return value.trim();
+}
+
 export function loadCaptainProfile() {
   const stored = safeReadJson(STORAGE_KEYS.CAPTAIN_PROFILE, null);
-  if (!stored) {
+  if (!stored || Array.isArray(stored)) {
     safeWriteJson(STORAGE_KEYS.CAPTAIN_PROFILE, DEFAULT_CAPTAIN_PROFILE);
     return DEFAULT_CAPTAIN_PROFILE;
   }
@@ -65,34 +77,45 @@ export function loadCaptainProfile() {
       typeof stored.initials === 'string'
         ? stored.initials
         : DEFAULT_CAPTAIN_PROFILE.initials,
-    vehicleModel:
-      typeof stored.vehicleModel === 'string'
-        ? stored.vehicleModel
-        : DEFAULT_CAPTAIN_PROFILE.vehicleModel,
-    vehicleNumber:
-      typeof stored.vehicleNumber === 'string'
-        ? stored.vehicleNumber
-        : DEFAULT_CAPTAIN_PROFILE.vehicleNumber,
+    vehicleModel: normalizeStaticField(
+      stored.vehicleModel,
+      'Honda Activa 6G (Demo)',
+      DEFAULT_CAPTAIN_PROFILE.vehicleModel
+    ),
+    vehicleNumber: normalizeStaticField(
+      stored.vehicleNumber,
+      'KA-01-DEMO-4821',
+      DEFAULT_CAPTAIN_PROFILE.vehicleNumber
+    ),
     rating:
-      typeof stored.rating === 'number'
+      typeof stored.rating === 'number' &&
+      Number.isFinite(stored.rating) &&
+      stored.rating > 0
         ? stored.rating
         : DEFAULT_CAPTAIN_PROFILE.rating,
     todayEarnings:
-      typeof stored.todayEarnings === 'number'
+      typeof stored.todayEarnings === 'number' &&
+      Number.isFinite(stored.todayEarnings) &&
+      stored.todayEarnings >= 0
         ? stored.todayEarnings
         : DEFAULT_CAPTAIN_PROFILE.todayEarnings,
     todayRides:
-      typeof stored.todayRides === 'number'
+      typeof stored.todayRides === 'number' &&
+      Number.isFinite(stored.todayRides) &&
+      stored.todayRides >= 0
         ? stored.todayRides
         : DEFAULT_CAPTAIN_PROFILE.todayRides,
     totalRides:
-      typeof stored.totalRides === 'number'
+      typeof stored.totalRides === 'number' &&
+      Number.isFinite(stored.totalRides) &&
+      stored.totalRides >= 0
         ? stored.totalRides
         : DEFAULT_CAPTAIN_PROFILE.totalRides,
-    city:
-      typeof stored.city === 'string'
-        ? stored.city
-        : DEFAULT_CAPTAIN_PROFILE.city,
+    city: normalizeStaticField(
+      stored.city,
+      'Bengaluru (Demo)',
+      DEFAULT_CAPTAIN_PROFILE.city
+    ),
   };
 }
 
@@ -124,7 +147,7 @@ export function saveOnlineStatus(isOnline) {
 
 export function loadDashboardPrefs() {
   const stored = safeReadJson(STORAGE_KEYS.DASHBOARD_PREFS, null);
-  if (!stored) return DEFAULT_DASHBOARD_PREFS;
+  if (!stored || Array.isArray(stored)) return DEFAULT_DASHBOARD_PREFS;
 
   const validTabs = ['duty', 'earnings', 'profile'];
   return {
@@ -147,7 +170,9 @@ export function saveDashboardPrefs(prefs) {
 }
 
 function validateSavedLocation(stored) {
-  if (!stored || typeof stored !== 'object') return null;
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) {
+    return null;
+  }
   if (!Number.isFinite(stored.lat) || !Number.isFinite(stored.lng)) {
     return null;
   }
@@ -205,7 +230,7 @@ const VALID_RIDE_STATES = [
 
 export function loadActiveRide() {
   const stored = safeReadJson(STORAGE_KEYS.ACTIVE_RIDE, null);
-  if (!stored || !VALID_RIDE_STATES.includes(stored.status)) {
+  if (!stored || Array.isArray(stored) || !VALID_RIDE_STATES.includes(stored.status)) {
     return null;
   }
 
@@ -214,7 +239,7 @@ export function loadActiveRide() {
   if (!pickup || !destination) return null;
 
   return {
-    id: typeof stored.id === 'string' ? stored.id : 'DEMO-RIDE-101',
+    id: typeof stored.id === 'string' ? stored.id : 'RPD-101',
     status: stored.status,
     passengerName:
       typeof stored.passengerName === 'string'
@@ -253,6 +278,62 @@ export function saveActiveRide(ride) {
   } catch {
     // Ignore storage errors
   }
+}
+
+export function loadRideHistory() {
+  const stored = safeReadJson(STORAGE_KEYS.RIDE_HISTORY, []);
+  if (!Array.isArray(stored)) return [];
+
+  return stored
+    .filter(
+      (item) =>
+        item &&
+        typeof item === 'object' &&
+        typeof item.id === 'string' &&
+        typeof item.passengerName === 'string' &&
+        Number.isFinite(item.fare)
+    )
+    .slice(0, 30);
+}
+
+export function saveRideHistory(history) {
+  safeWriteJson(
+    STORAGE_KEYS.RIDE_HISTORY,
+    Array.isArray(history) ? history.slice(0, 30) : []
+  );
+}
+
+export function loadPreviewState(defaultPosition) {
+  const stored = safeReadJson(STORAGE_KEYS.PREVIEW_STATE, null);
+  if (!stored || Array.isArray(stored)) {
+    return { isPreviewMode: false, previewPosition: defaultPosition };
+  }
+  const validPos =
+    stored.previewPosition &&
+    Number.isFinite(stored.previewPosition.lat) &&
+    Number.isFinite(stored.previewPosition.lng)
+      ? {
+          lat: stored.previewPosition.lat,
+          lng: stored.previewPosition.lng,
+          accuracy: null,
+          timestamp:
+            typeof stored.previewPosition.timestamp === 'number'
+              ? stored.previewPosition.timestamp
+              : Date.now(),
+        }
+      : defaultPosition;
+
+  return {
+    isPreviewMode: Boolean(stored.isPreviewMode),
+    previewPosition: validPos,
+  };
+}
+
+export function savePreviewState(isPreviewMode, previewPosition) {
+  safeWriteJson(STORAGE_KEYS.PREVIEW_STATE, {
+    isPreviewMode: Boolean(isPreviewMode),
+    previewPosition,
+  });
 }
 
 export function resetAllDemoStorage() {

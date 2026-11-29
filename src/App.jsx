@@ -17,12 +17,16 @@ import {
   loadCaptainProfile,
   loadDashboardPrefs,
   loadOnlineStatus,
+  loadPreviewState,
+  loadRideHistory,
   loadSelectedLocation,
   resetAllDemoStorage,
   saveActiveRide,
   saveCaptainProfile,
   saveDashboardPrefs,
   saveOnlineStatus,
+  savePreviewState,
+  saveRideHistory,
   saveSelectedLocation,
 } from './services/storage.js';
 
@@ -50,8 +54,15 @@ export default function App() {
   const [livePosition, setLivePosition] = useState(null);
   const [gpsRetryNonce, setGpsRetryNonce] = useState(0);
 
-  const [isPreviewMode, setIsPreviewMode] = useState(false);
-  const [previewPosition, setPreviewPosition] = useState(DEFAULT_PREVIEW_COORDS);
+  const [initialPreview] = useState(() =>
+    loadPreviewState(DEFAULT_PREVIEW_COORDS)
+  );
+  const [isPreviewMode, setIsPreviewMode] = useState(
+    initialPreview.isPreviewMode
+  );
+  const [previewPosition, setPreviewPosition] = useState(
+    initialPreview.previewPosition
+  );
   const [mapPickMode, setMapPickMode] = useState(null);
 
   const [pickupLocation, setPickupLocation] = useState(() =>
@@ -66,6 +77,7 @@ export default function App() {
   const [isSimulatingRequest, setIsSimulatingRequest] = useState(false);
   const [passengerIndex, setPassengerIndex] = useState(0);
   const [activeRide, setActiveRide] = useState(() => loadActiveRide());
+  const [rideHistory, setRideHistory] = useState(() => loadRideHistory());
 
   const [routeInfo, setRouteInfo] = useState(null);
   const [isRouting, setIsRouting] = useState(false);
@@ -100,6 +112,14 @@ export default function App() {
   useEffect(() => {
     saveActiveRide(activeRide);
   }, [activeRide]);
+
+  useEffect(() => {
+    saveRideHistory(rideHistory);
+  }, [rideHistory]);
+
+  useEffect(() => {
+    savePreviewState(isPreviewMode, previewPosition);
+  }, [isPreviewMode, previewPosition]);
 
   useEffect(() => {
     if (isPreviewMode) return undefined;
@@ -339,7 +359,7 @@ export default function App() {
 
   const handleAcceptRide = () => {
     if (!pendingRequest) return;
-    setActiveRide({
+    const accepted = {
       ...pendingRequest,
       status: 'accepted',
       acceptedAt: Date.now(),
@@ -347,7 +367,9 @@ export default function App() {
       completedAt: null,
       passengerRated: 0,
       earningsRecorded: false,
-    });
+    };
+    saveActiveRide(accepted);
+    setActiveRide(accepted);
     setPendingRequest(null);
   };
 
@@ -356,44 +378,77 @@ export default function App() {
   };
 
   const handleAdvanceRideStatus = (nextStatus) => {
-    if (nextStatus === 'completed' && activeRide && !activeRide.earningsRecorded) {
-      setCaptain((prev) => ({
-        ...prev,
-        todayEarnings: prev.todayEarnings + activeRide.estimatedFare,
-        todayRides: prev.todayRides + 1,
-        totalRides: prev.totalRides + 1,
-      }));
+    if (!activeRide) return;
+
+    const completedAt =
+      nextStatus === 'completed' ? Date.now() : activeRide.completedAt;
+
+    if (nextStatus === 'completed' && !activeRide.earningsRecorded) {
+      const updatedCaptain = {
+        ...captain,
+        todayEarnings: captain.todayEarnings + activeRide.estimatedFare,
+        todayRides: captain.todayRides + 1,
+        totalRides: captain.totalRides + 1,
+      };
+      // Persist immediately before state flush so even an instant refresh keeps totals
+      saveCaptainProfile(updatedCaptain);
+      setCaptain(updatedCaptain);
+
+      const historyEntry = {
+        id: activeRide.id,
+        passengerName: activeRide.passengerName,
+        fare: activeRide.estimatedFare,
+        distanceMeters: activeRide.tripDistanceMeters,
+        pickupAddress: activeRide.pickup.address,
+        destinationAddress: activeRide.destination.address,
+        completedAt,
+        rating: activeRide.passengerRated || 0,
+      };
+      const updatedHistory = [
+        historyEntry,
+        ...rideHistory.filter((item) => item.id !== activeRide.id),
+      ].slice(0, 30);
+      saveRideHistory(updatedHistory);
+      setRideHistory(updatedHistory);
     }
 
-    setActiveRide((prev) => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        status: nextStatus,
-        startedAt:
-          nextStatus === 'ride_started' && !prev.startedAt
-            ? Date.now()
-            : prev.startedAt,
-        completedAt:
-          nextStatus === 'completed' ? Date.now() : prev.completedAt,
-        earningsRecorded:
-          nextStatus === 'completed' ? true : prev.earningsRecorded,
-      };
-    });
+    const updatedRide = {
+      ...activeRide,
+      status: nextStatus,
+      startedAt:
+        nextStatus === 'ride_started' && !activeRide.startedAt
+          ? Date.now()
+          : activeRide.startedAt,
+      completedAt,
+      earningsRecorded:
+        nextStatus === 'completed' ? true : activeRide.earningsRecorded,
+    };
+
+    saveActiveRide(updatedRide);
+    setActiveRide(updatedRide);
   };
 
   const handleRatePassenger = (stars) => {
-    setActiveRide((prev) =>
-      prev ? { ...prev, passengerRated: stars } : null
+    if (!activeRide) return;
+    const updatedRide = { ...activeRide, passengerRated: stars };
+    saveActiveRide(updatedRide);
+    setActiveRide(updatedRide);
+
+    const updatedHistory = rideHistory.map((item) =>
+      item.id === activeRide.id ? { ...item, rating: stars } : item
     );
+    saveRideHistory(updatedHistory);
+    setRideHistory(updatedHistory);
   };
 
   const handleCompleteSummaryDone = () => {
+    saveActiveRide(null);
     setActiveRide(null);
     setRouteInfo(null);
   };
 
   const handleCancelActiveRide = () => {
+    saveActiveRide(null);
     setActiveRide(null);
     setRouteInfo(null);
   };
@@ -404,11 +459,13 @@ export default function App() {
     setIsOnline(true);
     setPrefs(DEFAULT_DASHBOARD_PREFS);
     setIsPreviewMode(false);
+    setPreviewPosition(DEFAULT_PREVIEW_COORDS);
     setMapPickMode(null);
     setPickupLocation(null);
     setDestinationLocation(null);
     setPendingRequest(null);
     setActiveRide(null);
+    setRideHistory([]);
     setRouteInfo(null);
     setGpsRetryNonce((n) => n + 1);
   };
@@ -440,6 +497,7 @@ export default function App() {
           destinationLocation={destinationLocation}
           isResolvingAddress={isResolvingAddress}
           activeRide={activeRide}
+          rideHistory={rideHistory}
           routeInfo={routeInfo}
           isRouting={isRouting}
           isSimulatingRequest={isSimulatingRequest}
