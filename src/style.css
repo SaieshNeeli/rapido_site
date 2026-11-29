@@ -295,6 +295,36 @@ button {
   background: rgba(245, 158, 11, 0.35);
 }
 
+/* Pickup & Destination Map Markers (CSS-only) */
+.trip-leaflet-marker {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.trip-leaflet-marker::after {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+.trip-leaflet-marker.is-pickup::after {
+  content: 'P';
+  background: var(--status-green);
+}
+
+.trip-leaflet-marker.is-destination::after {
+  content: 'D';
+  background: var(--status-red);
+}
+
 /* Custom CSS-only Captain Marker (no innerHTML) */
 .captain-leaflet-marker {
   border-radius: 50%;
@@ -700,6 +730,270 @@ button {
   color: var(--ink-primary);
   border-radius: 999px;
   padding: 4px 9px;
+}
+
+/* Trip Pickup & Destination Selector */
+.trip-selector-card {
+  background: #f8fafc;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.trip-point-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.point-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-pickup {
+  background: var(--status-green);
+}
+
+.dot-dest {
+  background: var(--status-red);
+}
+
+.trip-connector-line {
+  width: 2px;
+  height: 10px;
+  background: #cbd5e1;
+  margin-left: 4px;
+}
+
+.point-select-btn {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  padding: 2px 0;
+}
+
+.point-label {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.point-address {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.point-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.chip-action-btn {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-primary);
+}
+
+.chip-action-btn.is-active {
+  background: var(--ink-primary);
+  color: var(--brand-amber);
+  border-color: var(--ink-primary);
+}
+
+.chip-clear-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: var(--status-red);
+  font-size: 1rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.compact-gps-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+  padding-top: 2px;
+}
+
+/* Search Modal Overlay inside mobile frame */
+.search-modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-bg);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  gap: 10px;
+}
+
+.search-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-back-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  font-size: 1.125rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.search-target-tabs {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #e2e8f0;
+  border-radius: 12px;
+  padding: 3px;
+  gap: 4px;
+}
+
+.target-tab {
+  min-height: 36px;
+  border-radius: 9px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.target-tab.is-active {
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.location-search-input {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--surface-card);
+  padding: 10px 14px;
+  font-size: 0.9375rem;
+  font-family: inherit;
+  color: var(--ink-primary);
+}
+
+.location-search-input:focus {
+  outline: none;
+  border-color: var(--ink-primary);
+}
+
+.search-shortcuts-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.shortcut-btn {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.shortcut-btn.shortcut-clear {
+  color: var(--status-red);
+}
+
+.search-results-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.search-state-msg {
+  font-size: 0.8125rem;
+  color: var(--ink-secondary);
+  padding: 16px 8px;
+  text-align: center;
+}
+
+.search-state-msg.is-error {
+  color: var(--status-red);
+}
+
+.search-result-item {
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+}
+
+.result-pin {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.result-pin.pin-pickup {
+  background: var(--status-green);
+}
+
+.result-pin.pin-dest {
+  background: var(--status-red);
+}
+
+.result-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.result-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.result-address {
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+  line-height: 1.35;
 }
 
 /* Earnings & Profile Panels */

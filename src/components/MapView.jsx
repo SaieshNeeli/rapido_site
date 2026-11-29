@@ -16,6 +16,8 @@ function createTextNode(text) {
 
 export default function MapView({
   captainPosition,
+  pickupLocation = null,
+  destinationLocation = null,
   hasLiveGps = false,
   isPreviewMode = false,
   isOnline,
@@ -29,6 +31,8 @@ export default function MapView({
   const mapRef = useRef(null);
   const captainMarkerRef = useRef(null);
   const accuracyCircleRef = useRef(null);
+  const pickupMarkerRef = useRef(null);
+  const destinationMarkerRef = useRef(null);
   const hasCenteredInitialFixRef = useRef(false);
   const autoFollowRef = useRef(autoFollow);
   const mapPickModeRef = useRef(mapPickMode);
@@ -95,11 +99,13 @@ export default function MapView({
       mapRef.current = null;
       captainMarkerRef.current = null;
       accuracyCircleRef.current = null;
+      pickupMarkerRef.current = null;
+      destinationMarkerRef.current = null;
       hasCenteredInitialFixRef.current = false;
     };
   }, []);
 
-  // Keep Captain marker and GPS accuracy ring synced with actual GPS or explicit preview position
+  // Keep Captain marker and GPS accuracy ring synced
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -153,7 +159,6 @@ export default function MapView({
       captainMarkerRef.current.setTooltipContent(createTextNode(tooltipLabel));
     }
 
-    // Accuracy halo for real GPS fixes
     if (hasLiveGps && !isPreviewMode && captainPosition.accuracy) {
       const clampedRadius = Math.min(captainPosition.accuracy, 250);
       if (!accuracyCircleRef.current) {
@@ -173,7 +178,6 @@ export default function MapView({
       accuracyCircleRef.current = null;
     }
 
-    // Snap zoom to street level on first position fix, then pan smoothly
     if (!hasCenteredInitialFixRef.current) {
       hasCenteredInitialFixRef.current = true;
       map.setView(nextLatLng, 16, { animate: true });
@@ -181,6 +185,80 @@ export default function MapView({
       map.panTo(nextLatLng, { animate: true, duration: 0.45 });
     }
   }, [captainPosition, hasLiveGps, isPreviewMode, isOnline, autoFollow]);
+
+  // Keep Pickup marker synced
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!pickupLocation) {
+      if (pickupMarkerRef.current) {
+        pickupMarkerRef.current.remove();
+        pickupMarkerRef.current = null;
+      }
+      return;
+    }
+
+    const latLng = [pickupLocation.lat, pickupLocation.lng];
+    const label = `Pickup: ${pickupLocation.address}`;
+
+    if (!pickupMarkerRef.current) {
+      const marker = L.marker(latLng, {
+        icon: L.divIcon({
+          className: 'trip-leaflet-marker is-pickup',
+          html: '',
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+        }),
+        keyboard: false,
+      }).addTo(map);
+      marker.bindTooltip(createTextNode(label), {
+        direction: 'top',
+        offset: [0, -14],
+      });
+      pickupMarkerRef.current = marker;
+    } else {
+      pickupMarkerRef.current.setLatLng(latLng);
+      pickupMarkerRef.current.setTooltipContent(createTextNode(label));
+    }
+  }, [pickupLocation]);
+
+  // Keep Destination marker synced
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!destinationLocation) {
+      if (destinationMarkerRef.current) {
+        destinationMarkerRef.current.remove();
+        destinationMarkerRef.current = null;
+      }
+      return;
+    }
+
+    const latLng = [destinationLocation.lat, destinationLocation.lng];
+    const label = `Destination: ${destinationLocation.address}`;
+
+    if (!destinationMarkerRef.current) {
+      const marker = L.marker(latLng, {
+        icon: L.divIcon({
+          className: 'trip-leaflet-marker is-destination',
+          html: '',
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+        }),
+        keyboard: false,
+      }).addTo(map);
+      marker.bindTooltip(createTextNode(label), {
+        direction: 'top',
+        offset: [0, -14],
+      });
+      destinationMarkerRef.current = marker;
+    } else {
+      destinationMarkerRef.current.setLatLng(latLng);
+      destinationMarkerRef.current.setTooltipContent(createTextNode(label));
+    }
+  }, [destinationLocation]);
 
   const handleZoomIn = () => {
     mapRef.current?.zoomIn();
@@ -204,6 +282,19 @@ export default function MapView({
       );
     }
   };
+
+  const pickPromptText = (() => {
+    if (mapPickMode === 'preview') {
+      return 'Tap anywhere on the map to set preview position';
+    }
+    if (mapPickMode === 'pickup') {
+      return 'Tap anywhere on the map to set passenger Pickup';
+    }
+    if (mapPickMode === 'destination') {
+      return 'Tap anywhere on the map to set passenger Destination';
+    }
+    return null;
+  })();
 
   return (
     <div
@@ -231,10 +322,8 @@ export default function MapView({
           <span>{statusLabel}</span>
         </div>
 
-        {mapPickMode && (
-          <div className="pick-mode-banner">
-            Tap anywhere on the map to set preview location
-          </div>
+        {pickPromptText && (
+          <div className="pick-mode-banner">{pickPromptText}</div>
         )}
       </div>
 

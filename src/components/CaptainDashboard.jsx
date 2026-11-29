@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import MapView from './MapView.jsx';
 import LiveLocation from './LiveLocation.jsx';
+import LocationSearch from './LocationSearch.jsx';
 
 export default function CaptainDashboard({
   captain,
@@ -13,15 +14,21 @@ export default function CaptainDashboard({
   livePosition,
   previewPosition,
   isPreviewMode,
-  isPickingPreviewOnMap,
+  mapPickMode,
+  pickupLocation,
+  destinationLocation,
+  isResolvingAddress,
   onToggleOnline,
   onToggleSheet,
   onAutoFollowChange,
   onRetryGps,
   onEnablePreviewMode,
   onSelectPresetPreview,
-  onTogglePickPreviewOnMap,
+  onSetMapPickMode,
   onMapSelect,
+  onSelectLocation,
+  onUseCurrentAsPickup,
+  onClearLocation,
   onResetDemo,
 }) {
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -210,13 +217,15 @@ export default function CaptainDashboard({
     <section className="duty-view" aria-label="Captain duty dashboard">
       <MapView
         captainPosition={activeCaptainPosition}
+        pickupLocation={pickupLocation}
+        destinationLocation={destinationLocation}
         hasLiveGps={!isPreviewMode && gpsStatus === 'active'}
         isPreviewMode={isPreviewMode}
         isOnline={isOnline}
         autoFollow={autoFollowGps}
         onAutoFollowChange={onAutoFollowChange}
         statusLabel={mapStatusLabel}
-        mapPickMode={isPickingPreviewOnMap ? 'preview' : null}
+        mapPickMode={mapPickMode}
         onMapSelect={onMapSelect}
       />
 
@@ -240,9 +249,7 @@ export default function CaptainDashboard({
             </div>
             <div className="sheet-duty-subtitle">
               {isOnline
-                ? isPreviewMode
-                  ? 'Manual preview position active'
-                  : 'Tracking live device location'
+                ? 'Select pickup & destination to prepare a demo ride'
                 : 'Go online to receive simulated ride requests'}
             </div>
           </div>
@@ -255,46 +262,77 @@ export default function CaptainDashboard({
           </button>
         </div>
 
-        <div className="metrics-strip">
-          <div className="metric-item">
-            <span className="metric-label">Today (Demo)</span>
-            <span className="metric-value">&#8377;{captain.todayEarnings}</span>
-          </div>
-          <div className="metric-divider" aria-hidden="true" />
-          <div className="metric-item">
-            <span className="metric-label">Total Rides</span>
-            <span className="metric-value">{captain.totalRides}</span>
-          </div>
-          <div className="metric-divider" aria-hidden="true" />
-          <div className="metric-item">
-            <span className="metric-label">Rating</span>
-            <span className="metric-value">
-              {captain.rating.toFixed(2)} &#9733;
-            </span>
-          </div>
-        </div>
-
-        <LiveLocation
-          gpsStatus={gpsStatus}
-          gpsError={gpsError}
-          livePosition={livePosition}
-          previewPosition={previewPosition}
+        <LocationSearch
+          pickup={pickupLocation}
+          destination={destinationLocation}
+          activeCaptainPosition={activeCaptainPosition}
           isPreviewMode={isPreviewMode}
-          isPickingPreviewOnMap={isPickingPreviewOnMap}
-          autoFollowGps={autoFollowGps}
-          onToggleAutoFollow={() => onAutoFollowChange(!autoFollowGps)}
-          onRetryGps={onRetryGps}
-          onEnablePreviewMode={onEnablePreviewMode}
-          onSelectPresetPreview={onSelectPresetPreview}
-          onTogglePickPreviewOnMap={onTogglePickPreviewOnMap}
+          mapPickMode={mapPickMode}
+          isResolvingAddress={isResolvingAddress}
+          onSelectLocation={onSelectLocation}
+          onUseCurrentAsPickup={onUseCurrentAsPickup}
+          onStartMapPick={onSetMapPickMode}
+          onClearLocation={onClearLocation}
         />
 
         {sheetExpanded && (
-          <div className="sheet-extra-details">
-            <div className="vehicle-summary-pill">
-              <span>{captain.vehicleModel}</span>
-              <span className="mono-value">{captain.vehicleNumber}</span>
+          <>
+            <div className="metrics-strip">
+              <div className="metric-item">
+                <span className="metric-label">Today (Demo)</span>
+                <span className="metric-value">
+                  &#8377;{captain.todayEarnings}
+                </span>
+              </div>
+              <div className="metric-divider" aria-hidden="true" />
+              <div className="metric-item">
+                <span className="metric-label">Total Rides</span>
+                <span className="metric-value">{captain.totalRides}</span>
+              </div>
+              <div className="metric-divider" aria-hidden="true" />
+              <div className="metric-item">
+                <span className="metric-label">Rating</span>
+                <span className="metric-value">
+                  {captain.rating.toFixed(2)} &#9733;
+                </span>
+              </div>
             </div>
+
+            <LiveLocation
+              gpsStatus={gpsStatus}
+              gpsError={gpsError}
+              livePosition={livePosition}
+              previewPosition={previewPosition}
+              isPreviewMode={isPreviewMode}
+              isPickingPreviewOnMap={mapPickMode === 'preview'}
+              autoFollowGps={autoFollowGps}
+              onToggleAutoFollow={() => onAutoFollowChange(!autoFollowGps)}
+              onRetryGps={onRetryGps}
+              onEnablePreviewMode={onEnablePreviewMode}
+              onSelectPresetPreview={onSelectPresetPreview}
+              onTogglePickPreviewOnMap={() =>
+                onSetMapPickMode(mapPickMode === 'preview' ? null : 'preview')
+              }
+            />
+          </>
+        )}
+
+        {!sheetExpanded && (
+          <div className="compact-gps-strip">
+            <span className="compact-gps-text">
+              {isPreviewMode
+                ? 'Preview Mode'
+                : gpsStatus === 'active'
+                  ? `GPS ±${livePosition?.accuracy ?? '--'}m`
+                  : gpsError?.title || 'Searching GPS...'}
+            </span>
+            <button
+              type="button"
+              className="text-action-btn"
+              onClick={onToggleSheet}
+            >
+              GPS &amp; Metrics &uarr;
+            </button>
           </div>
         )}
       </div>

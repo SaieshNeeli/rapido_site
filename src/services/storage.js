@@ -2,6 +2,8 @@ const STORAGE_KEYS = {
   CAPTAIN_PROFILE: 'swiftbike_captain_profile_v1',
   ONLINE_STATUS: 'swiftbike_captain_online_v1',
   DASHBOARD_PREFS: 'swiftbike_dashboard_prefs_v1',
+  PICKUP_LOCATION: 'swiftbike_pickup_location_v1',
+  DESTINATION_LOCATION: 'swiftbike_destination_location_v1',
 };
 
 export const DEFAULT_CAPTAIN_PROFILE = {
@@ -141,6 +143,51 @@ export function loadDashboardPrefs() {
 
 export function saveDashboardPrefs(prefs) {
   safeWriteJson(STORAGE_KEYS.DASHBOARD_PREFS, prefs);
+}
+
+function validateSavedLocation(stored) {
+  if (!stored || typeof stored !== 'object') return null;
+  if (!Number.isFinite(stored.lat) || !Number.isFinite(stored.lng)) {
+    return null;
+  }
+  if (typeof stored.address !== 'string' || !stored.address.trim()) {
+    return null;
+  }
+  return {
+    lat: stored.lat,
+    lng: stored.lng,
+    title:
+      typeof stored.title === 'string' && stored.title.trim()
+        ? stored.title.trim()
+        : stored.address.trim(),
+    address: stored.address.trim(),
+    source: typeof stored.source === 'string' ? stored.source : 'saved',
+  };
+}
+
+export function loadSelectedLocation(kind) {
+  const key =
+    kind === 'pickup'
+      ? STORAGE_KEYS.PICKUP_LOCATION
+      : STORAGE_KEYS.DESTINATION_LOCATION;
+  const stored = safeReadJson(key, null);
+  return validateSavedLocation(stored);
+}
+
+export function saveSelectedLocation(kind, location) {
+  const key =
+    kind === 'pickup'
+      ? STORAGE_KEYS.PICKUP_LOCATION
+      : STORAGE_KEYS.DESTINATION_LOCATION;
+  try {
+    if (!location) {
+      window.localStorage.removeItem(key);
+      return;
+    }
+    safeWriteJson(key, location);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 export function resetAllDemoStorage() {

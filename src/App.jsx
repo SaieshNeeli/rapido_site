@@ -3,16 +3,19 @@ import CaptainHeader from './components/CaptainHeader.jsx';
 import CaptainDashboard from './components/CaptainDashboard.jsx';
 import BottomNavigation from './components/BottomNavigation.jsx';
 import { startWatchingLocation } from './services/geolocation.js';
+import { reverseGeocode } from './services/geocoding.js';
 import {
   DEFAULT_CAPTAIN_PROFILE,
   DEFAULT_DASHBOARD_PREFS,
   loadCaptainProfile,
   loadDashboardPrefs,
   loadOnlineStatus,
+  loadSelectedLocation,
   resetAllDemoStorage,
   saveCaptainProfile,
   saveDashboardPrefs,
   saveOnlineStatus,
+  saveSelectedLocation,
 } from './services/storage.js';
 
 const DEFAULT_PREVIEW_COORDS = {
@@ -34,7 +37,15 @@ export default function App() {
 
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [previewPosition, setPreviewPosition] = useState(DEFAULT_PREVIEW_COORDS);
-  const [isPickingPreviewOnMap, setIsPickingPreviewOnMap] = useState(false);
+  const [mapPickMode, setMapPickMode] = useState(null); // 'preview' | 'pickup' | 'destination' | null
+
+  const [pickupLocation, setPickupLocation] = useState(() =>
+    loadSelectedLocation('pickup')
+  );
+  const [destinationLocation, setDestinationLocation] = useState(() =>
+    loadSelectedLocation('destination')
+  );
+  const [isResolvingAddress, setIsResolvingAddress] = useState(null);
 
   useEffect(() => {
     saveCaptainProfile(captain);
@@ -47,6 +58,14 @@ export default function App() {
   useEffect(() => {
     saveDashboardPrefs(prefs);
   }, [prefs]);
+
+  useEffect(() => {
+    saveSelectedLocation('pickup', pickupLocation);
+  }, [pickupLocation]);
+
+  useEffect(() => {
+    saveSelectedLocation('destination', destinationLocation);
+  }, [destinationLocation]);
 
   useEffect(() => {
     if (isPreviewMode) return undefined;
@@ -71,6 +90,8 @@ export default function App() {
     };
   }, [isPreviewMode, gpsRetryNonce]);
 
+  const activeCaptainPosition = isPreviewMode ? previewPosition : livePosition;
+
   const handleToggleOnline = () => {
     setIsOnline((prev) => !prev);
   };
@@ -89,13 +110,13 @@ export default function App() {
 
   const handleRetryGps = () => {
     setIsPreviewMode(false);
-    setIsPickingPreviewOnMap(false);
+    setMapPickMode(null);
     setGpsRetryNonce((n) => n + 1);
   };
 
   const handleEnablePreviewMode = () => {
     setIsPreviewMode(true);
-    setIsPickingPreviewOnMap(false);
+    setMapPickMode(null);
     setPreviewPosition((prev) => ({
       ...prev,
       timestamp: Date.now(),
@@ -104,7 +125,7 @@ export default function App() {
 
   const handleSelectPresetPreview = (loc) => {
     setIsPreviewMode(true);
-    setIsPickingPreviewOnMap(false);
+    setMapPickMode(null);
     setPreviewPosition({
       lat: loc.lat,
       lng: loc.lng,
@@ -114,15 +135,67 @@ export default function App() {
     handleAutoFollowChange(true);
   };
 
-  const handleMapSelect = (latlng) => {
-    if (!isPickingPreviewOnMap) return;
-    setPreviewPosition({
-      lat: latlng.lat,
-      lng: latlng.lng,
-      accuracy: null,
-      timestamp: Date.now(),
-    });
-    setIsPickingPreviewOnMap(false);
+  const handleSelectLocation = (kind, location) => {
+    if (kind === 'pickup') {
+      setPickupLocation(location);
+    } else if (kind === 'destination') {
+      setDestinationLocation(location);
+    }
+    setMapPickMode(null);
+  };
+
+  const handleClearLocation = (kind) => {
+    if (kind === 'pickup') setPickupLocation(null);
+    if (kind === 'destination') setDestinationLocation(null);
+  };
+
+  const resolveAndSetLocation = async (kind, lat, lng, source) => {
+    setIsResolvingAddress(kind);
+    const address = await reverseGeocode(lat, lng);
+    const resolved = {
+      lat,
+      lng,
+      title: address,
+      address,
+      source,
+    };
+    if (kind === 'pickup') {
+      setPickupLocation(resolved);
+    } else {
+      setDestinationLocation(resolved);
+    }
+    setIsResolvingAddress(null);
+  };
+
+  const handleUseCurrentAsPickup = () => {
+    if (!activeCaptainPosition) return;
+    setMapPickMode(null);
+    resolveAndSetLocation(
+      'pickup',
+      activeCaptainPosition.lat,
+      activeCaptainPosition.lng,
+      isPreviewMode ? 'preview' : 'gps'
+    );
+  };
+
+  const handleMapSelect = async (latlng) => {
+    if (!mapPickMode) return;
+    const mode = mapPickMode;
+    setMapPickMode(null);
+
+    if (mode === 'preview') {
+      setPreviewPosition({
+        lat: latlng.lat,
+        lng: latlng.lng,
+        accuracy: null,
+        timestamp: Date.now(),
+      });
+      return;
+    }
+
+    if (mode === 'pickup' || mode === 'destination') {
+      await resolveAndSetLocation(mode, latlng.lat, latlng.lng, 'map');
+    }
   };
 
   const handleResetDemo = () => {
@@ -131,7 +204,9 @@ export default function App() {
     setIsOnline(true);
     setPrefs(DEFAULT_DASHBOARD_PREFS);
     setIsPreviewMode(false);
-    setIsPickingPreviewOnMap(false);
+    setMapPickMode(null);
+    setPickupLocation(null);
+    setDestinationLocation(null);
     setGpsRetryNonce((n) => n + 1);
   };
 
@@ -160,17 +235,21 @@ export default function App() {
           livePosition={livePosition}
           previewPosition={previewPosition}
           isPreviewMode={isPreviewMode}
-          isPickingPreviewOnMap={isPickingPreviewOnMap}
+          mapPickMode={mapPickMode}
+          pickupLocation={pickupLocation}
+          destinationLocation={destinationLocation}
+          isResolvingAddress={isResolvingAddress}
           onToggleOnline={handleToggleOnline}
           onToggleSheet={handleToggleSheet}
           onAutoFollowChange={handleAutoFollowChange}
           onRetryGps={handleRetryGps}
           onEnablePreviewMode={handleEnablePreviewMode}
           onSelectPresetPreview={handleSelectPresetPreview}
-          onTogglePickPreviewOnMap={() =>
-            setIsPickingPreviewOnMap((prev) => !prev)
-          }
+          onSetMapPickMode={setMapPickMode}
           onMapSelect={handleMapSelect}
+          onSelectLocation={handleSelectLocation}
+          onUseCurrentAsPickup={handleUseCurrentAsPickup}
+          onClearLocation={handleClearLocation}
           onResetDemo={handleResetDemo}
         />
       </main>
