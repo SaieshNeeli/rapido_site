@@ -1226,6 +1226,224 @@ button {
   box-shadow: 0 4px 14px rgba(22, 163, 74, 0.3);
 }
 
+/* Stage 7: Navigation Banner & Ride Tracking Details Sheet */
+.map-fit-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.nav-turn-banner {
+  background: #14171c;
+  color: #ffffff;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  z-index: 16;
+}
+
+.nav-turn-direction {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.nav-kicker {
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--brand-amber);
+}
+
+.nav-target-addr {
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-turn-stats {
+  text-align: right;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-stat-big {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #4ade80;
+}
+
+.nav-stat-sub {
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.ride-details-sheet {
+  background: var(--surface-card);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  padding: 6px 16px 14px;
+  box-shadow: 0 -6px 24px rgba(18, 20, 23, 0.14);
+  border-top: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ride-status-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ride-status-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tracking-status-badge {
+  align-self: flex-start;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  background: var(--status-green-bg);
+  color: var(--status-green);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.tracking-status-title {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.tracking-eta-pill {
+  background: #f1f5f9;
+  border-radius: 12px;
+  padding: 6px 10px;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.eta-time {
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.eta-dist {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.tracking-status-sub {
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+  line-height: 1.35;
+}
+
+.tracking-stops-box {
+  background: #f8fafc;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tracking-stop-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.tracking-stop-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tracking-address {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tracking-extra-meta {
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tracking-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+}
+
+.tracking-meta-row strong {
+  color: var(--ink-primary);
+}
+
+.route-fallback-note {
+  font-size: 0.6875rem;
+  color: #92400e;
+  background: #fffbeb;
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+
+.tracking-actions-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.btn-advance-ride {
+  flex: 1.8;
+  min-height: 46px;
+  border-radius: 12px;
+  background: var(--brand-amber);
+  color: var(--ink-primary);
+  font-size: 0.875rem;
+  font-weight: 800;
+  padding: 8px 12px;
+}
+
+.btn-cancel-ride {
+  flex: 1;
+  min-height: 46px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: var(--ink-primary);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 8px 10px;
+}
+
 /* Earnings & Profile Panels */
 .tab-panel {
   flex: 1;

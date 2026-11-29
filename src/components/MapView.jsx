@@ -18,6 +18,8 @@ export default function MapView({
   captainPosition,
   pickupLocation = null,
   destinationLocation = null,
+  routeCoordinates = null,
+  routeTarget = null,
   hasLiveGps = false,
   isPreviewMode = false,
   isOnline,
@@ -33,6 +35,8 @@ export default function MapView({
   const accuracyCircleRef = useRef(null);
   const pickupMarkerRef = useRef(null);
   const destinationMarkerRef = useRef(null);
+  const routeCasingRef = useRef(null);
+  const routeLineRef = useRef(null);
   const hasCenteredInitialFixRef = useRef(false);
   const autoFollowRef = useRef(autoFollow);
   const mapPickModeRef = useRef(mapPickMode);
@@ -101,6 +105,8 @@ export default function MapView({
       accuracyCircleRef.current = null;
       pickupMarkerRef.current = null;
       destinationMarkerRef.current = null;
+      routeCasingRef.current = null;
+      routeLineRef.current = null;
       hasCenteredInitialFixRef.current = false;
     };
   }, []);
@@ -139,6 +145,7 @@ export default function MapView({
           iconSize: [42, 42],
           iconAnchor: [21, 21],
         }),
+        zIndexOffset: 500,
         keyboard: false,
       }).addTo(map);
       marker.bindTooltip(createTextNode(tooltipLabel), {
@@ -260,6 +267,49 @@ export default function MapView({
     }
   }, [destinationLocation]);
 
+  // Draw or update OSRM road route polyline
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!Array.isArray(routeCoordinates) || routeCoordinates.length < 2) {
+      if (routeCasingRef.current) {
+        routeCasingRef.current.remove();
+        routeCasingRef.current = null;
+      }
+      if (routeLineRef.current) {
+        routeLineRef.current.remove();
+        routeLineRef.current = null;
+      }
+      return;
+    }
+
+    const lineColor = routeTarget === 'destination' ? '#2563eb' : '#16a34a';
+
+    if (!routeCasingRef.current) {
+      routeCasingRef.current = L.polyline(routeCoordinates, {
+        color: '#ffffff',
+        weight: 9,
+        opacity: 0.9,
+        lineJoin: 'round',
+      }).addTo(map);
+    } else {
+      routeCasingRef.current.setLatLngs(routeCoordinates);
+    }
+
+    if (!routeLineRef.current) {
+      routeLineRef.current = L.polyline(routeCoordinates, {
+        color: lineColor,
+        weight: 5,
+        opacity: 0.95,
+        lineJoin: 'round',
+      }).addTo(map);
+    } else {
+      routeLineRef.current.setLatLngs(routeCoordinates);
+      routeLineRef.current.setStyle({ color: lineColor });
+    }
+  }, [routeCoordinates, routeTarget]);
+
   const handleZoomIn = () => {
     mapRef.current?.zoomIn();
   };
@@ -281,6 +331,16 @@ export default function MapView({
         { animate: true }
       );
     }
+  };
+
+  const handleFitRoute = () => {
+    const map = mapRef.current;
+    if (!map || !routeCoordinates || routeCoordinates.length < 2) return;
+    if (onAutoFollowChange) {
+      onAutoFollowChange(false);
+    }
+    const bounds = L.latLngBounds(routeCoordinates);
+    map.fitBounds(bounds, { padding: [44, 44], animate: true });
   };
 
   const pickPromptText = (() => {
@@ -331,6 +391,25 @@ export default function MapView({
         className="map-controls-stack"
         aria-label="Map zoom and recenter controls"
       >
+        {routeCoordinates && routeCoordinates.length >= 2 && (
+          <button
+            type="button"
+            className="map-ctrl-btn map-fit-btn"
+            onClick={handleFitRoute}
+            aria-label="Fit entire route on screen"
+            title="Fit route"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              aria-hidden="true"
+            >
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            </svg>
+          </button>
+        )}
         <button
           type="button"
           className="map-ctrl-btn"

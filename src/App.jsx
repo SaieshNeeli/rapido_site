@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import CaptainHeader from './components/CaptainHeader.jsx';
 import CaptainDashboard from './components/CaptainDashboard.jsx';
 import BottomNavigation from './components/BottomNavigation.jsx';
@@ -67,6 +67,16 @@ export default function App() {
   const [passengerIndex, setPassengerIndex] = useState(0);
   const [activeRide, setActiveRide] = useState(() => loadActiveRide());
 
+  const [routeInfo, setRouteInfo] = useState(null);
+  const [isRouting, setIsRouting] = useState(false);
+  const lastRoutedRef = useRef({
+    rideId: null,
+    status: null,
+    lat: null,
+    lng: null,
+    at: 0,
+  });
+
   useEffect(() => {
     saveCaptainProfile(captain);
   }, [captain]);
@@ -115,6 +125,69 @@ export default function App() {
   }, [isPreviewMode, gpsRetryNonce]);
 
   const activeCaptainPosition = isPreviewMode ? previewPosition : livePosition;
+
+  // Recalculate live road route from Captain's GPS position to current target
+  useEffect(() => {
+    if (!activeRide || !activeCaptainPosition) {
+      setRouteInfo(null);
+      lastRoutedRef.current = {
+        rideId: null,
+        status: null,
+        lat: null,
+        lng: null,
+        at: 0,
+      };
+      return undefined;
+    }
+
+    const target = activeRide.pickup;
+    const prev = lastRoutedRef.current;
+    const isNewRideOrStage =
+      prev.rideId !== activeRide.id || prev.status !== activeRide.status;
+
+    if (!isNewRideOrStage && prev.lat != null && prev.lng != null) {
+      const movedMeters =
+        haversineDistanceKm(
+          { lat: prev.lat, lng: prev.lng },
+          activeCaptainPosition
+        ) * 1000;
+      const elapsedMs = Date.now() - prev.at;
+      if (movedMeters < 15 && elapsedMs < 8000) {
+        return undefined;
+      }
+    }
+
+    const controller = new AbortController();
+    setIsRouting(true);
+
+    fetchRoadRoute(activeCaptainPosition, target, {
+      signal: controller.signal,
+    })
+      .then((result) => {
+        if (result) {
+          setRouteInfo(result);
+          lastRoutedRef.current = {
+            rideId: activeRide.id,
+            status: activeRide.status,
+            lat: activeCaptainPosition.lat,
+            lng: activeCaptainPosition.lng,
+            at: Date.now(),
+          };
+        }
+      })
+      .catch((err) => {
+        if (err.name !== 'AbortError') {
+          setIsRouting(false);
+        }
+      })
+      .finally(() => {
+        setIsRouting(false);
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [activeRide, activeCaptainPosition]);
 
   const handleToggleOnline = () => {
     setIsOnline((prev) => !prev);
@@ -273,8 +346,19 @@ export default function App() {
     setPendingRequest(null);
   };
 
+  const handleAdvanceRideStatus = (nextStatus) => {
+    setActiveRide((prev) => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        status: nextStatus,
+      };
+    });
+  };
+
   const handleCancelActiveRide = () => {
     setActiveRide(null);
+    setRouteInfo(null);
   };
 
   const handleResetDemo = () => {
@@ -288,6 +372,7 @@ export default function App() {
     setDestinationLocation(null);
     setPendingRequest(null);
     setActiveRide(null);
+    setRouteInfo(null);
     setGpsRetryNonce((n) => n + 1);
   };
 
@@ -321,6 +406,8 @@ export default function App() {
           destinationLocation={destinationLocation}
           isResolvingAddress={isResolvingAddress}
           activeRide={activeRide}
+          routeInfo={routeInfo}
+          isRouting={isRouting}
           isSimulatingRequest={isSimulatingRequest}
           onToggleOnline={handleToggleOnline}
           onToggleSheet={handleToggleSheet}
@@ -334,6 +421,7 @@ export default function App() {
           onUseCurrentAsPickup={handleUseCurrentAsPickup}
           onClearLocation={handleClearLocation}
           onSimulateRideRequest={handleSimulateRideRequest}
+          onAdvanceRideStatus={handleAdvanceRideStatus}
           onCancelActiveRide={handleCancelActiveRide}
           onResetDemo={handleResetDemo}
         />
