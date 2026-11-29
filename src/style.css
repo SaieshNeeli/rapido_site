@@ -1,0 +1,136 @@
+:root {
+  --brand-amber: #f9c935;
+  --brand-amber-dark: #e0ad12;
+  --ink-primary: #121417;
+  --ink-secondary: #525b66;
+  --surface-bg: #f4f6f8;
+  --surface-card: #ffffff;
+  --border-subtle: #e2e6ec;
+  --status-green: #16a34a;
+  --status-green-bg: #dcfce7;
+  --banner-bg: #1c1f24;
+  --banner-text: #f9c935;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter,
+    Helvetica, Arial, sans-serif;
+  background-color: #0e1013;
+  color: var(--ink-primary);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+  height: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100dvh;
+  background-color: var(--surface-bg);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.35);
+}
+
+.demo-banner {
+  background-color: var(--banner-bg);
+  color: var(--banner-text);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  padding: 6px 12px;
+  flex-shrink: 0;
+}
+
+.stage-placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+  text-align: center;
+  gap: 12px;
+}
+
+.brand-badge {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--brand-amber);
+  color: var(--ink-primary);
+  font-size: 1.5rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 20px rgba(249, 201, 53, 0.35);
+}
+
+.stage-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.stage-subtitle {
+  font-size: 0.9375rem;
+  color: var(--ink-secondary);
+  max-width: 300px;
+  line-height: 1.4;
+}
+
+.stage-card {
+  margin-top: 12px;
+  width: 100%;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 20px;
+  text-align: left;
+  box-shadow: 0 4px 16px rgba(18, 20, 23, 0.06);
+}
+
+.status-pill {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--status-green);
+  background: var(--status-green-bg);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.stage-card h2 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.stage-card p {
+  font-size: 0.875rem;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
